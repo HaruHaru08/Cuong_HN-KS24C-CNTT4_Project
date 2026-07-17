@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${novel.title} + ' - NovelVerse'">Novel Detail</title>
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {50: '#eef2ff',100: '#e0e7ff',200: '#c7d2fe',300: '#a5b4fc',400: '#818cf8',500: '#6366f1',600: '#4f46e5',700: '#4338ca',800: '#3730a3',900: '#312e81',950: '#1e1b4b'},
+                        accent: {50: '#f5f3ff',100: '#ede9fe',200: '#ddd6fe',300: '#c4b5fd',400: '#a78bfa',500: '#8b5cf6',600: '#7c3aed',700: '#6d28d9',800: '#5b21b6',900: '#4c1d95',950: '#2e1065'},
+                    },
+                    fontFamily: {sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']},
+                    animation: { 'fade-in': 'fadeIn 0.6s ease-out', 'slide-up': 'slideUp 0.5s ease-out', 'slide-down': 'slideDown 0.3s ease-out' }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a5b4fc; }
+
+        .glass-panel { background: rgba(255,255,255,0.08); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.12); }
+        .glass-panel-strong { background: rgba(255,255,255,0.15); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid rgba(255,255,255,0.18); }
+
+        .hero-bg { position: relative; overflow: hidden; }
+        .hero-bg::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(15,23,42,0.3) 0%, rgba(15,23,42,0.85) 100%); z-index: 1; }
+        .hero-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(79,70,229,0.15) 0%, transparent 50%, rgba(124,58,237,0.1) 100%); z-index: 1; }
+
+        .tab-btn { padding: 10px 24px; border-radius: 10px; font-size: 14px; font-weight: 500; transition: all 0.3s; cursor: pointer; border: none; background: transparent; color: #64748b; }
+        .tab-btn:hover { background: #f1f5f9; color: #334155; }
+        .tab-btn.active { background: #4f46e5; color: white; box-shadow: 0 4px 14px rgba(79,70,229,0.25); }
+
+        .chapter-row { transition: all 0.2s ease; }
+        .chapter-row:hover { background: #f8fafc; border-color: #e0e7ff !important; }
+        .chapter-row:hover .chapter-number { color: #4f46e5; }
+
+        .star-rating { display: inline-flex; gap: 2px; }
+        .star-rating .star { font-size: 20px; transition: all 0.2s; cursor: default; }
+        .star-rating .star.active { color: #f59e0b; text-shadow: 0 0 8px rgba(245,158,11,0.3); }
+        .star-rating .star.inactive { color: #cbd5e1; }
+
+        .btn-read { transition: all 0.3s cubic-bezier(0.4,0,0.2,1); }
+        .btn-read:hover { transform: translateY(-1px); box-shadow: 0 8px 25px rgba(79,70,229,0.35); }
+
+        .btn-bookmark { transition: all 0.3s cubic-bezier(0.4,0,0.2,1); }
+        .btn-bookmark:hover { transform: translateY(-1px); box-shadow: 0 8px 25px rgba(239,68,68,0.25); }
+        .btn-bookmark.liked svg { fill: #ef4444; stroke: #ef4444; }
+
+        .desc-content p { margin-bottom: 1rem; line-height: 1.8; color: #475569; }
+
+        @media (max-width: 768px) {
+            .star-rating .star { font-size: 16px; }
+            .hero-cover { width: 140px; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+<header th:replace="fragments/header :: header(activePage='detail')"></header>
+
+<!-- ==================== HERO BANNER ==================== -->
+<section class="hero-bg pt-16 lg:pt-18 min-h-[440px] md:min-h-[500px] flex items-center">
+    <div class="absolute inset-0 z-0">
+        <img th:src="@{'/images/' + ${novel.coverUrl}}" th:alt="${novel.title}" class="w-full h-full object-cover scale-110 blur-3xl opacity-60">
+    </div>
+    <div class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+        <div class="flex flex-col md:flex-row items-center md:items-start gap-6 md:gap-10">
+            <!-- Cover -->
+            <div class="hero-cover w-[160px] md:w-[220px] flex-shrink-0 -mt-4 md:-mt-8 animate-fade-in">
+                <div class="aspect-[3/4] rounded-xl md:rounded-2xl overflow-hidden shadow-2xl ring-1 ring-white/20">
+                    <img th:src="@{'/images/' + ${novel.coverUrl}}" th:alt="${novel.title}" class="w-full h-full object-cover">
+                </div>
+            </div>
+            <!-- Info -->
+            <div class="flex-1 text-center md:text-left animate-fade-in" style="animation-delay:0.15s">
+                <div class="flex flex-wrap justify-center md:justify-start items-center gap-2.5 mb-3">
+                    <span th:text="${novel.category}" class="px-3 py-1 text-xs font-semibold bg-white/15 text-white rounded-full backdrop-blur-sm border border-white/20"></span>
+                    <span th:each="tag : ${novel.tags}" th:text="${tag}" class="px-3 py-1 text-xs font-medium bg-white/10 text-white/70 rounded-full backdrop-blur-sm border border-white/10"></span>
+                    <span class="px-3 py-1 text-xs font-semibold rounded-full backdrop-blur-sm"
+                          th:classappend="${novel.status == 'Ongoing'} ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/20' : 'bg-sky-500/20 text-sky-300 border border-sky-500/20'"
+                          th:text="${novel.status}"></span>
+                </div>
+                <h1 class="text-3xl md:text-4xl lg:text-5xl font-bold text-white leading-tight mb-2" th:text="${novel.title}"></h1>
+                <p class="text-base md:text-lg text-indigo-200/80 mb-4" th:text="${'by ' + novel.author}"></p>
+
+                <!-- Stats Row -->
+                <div class="flex flex-wrap items-center justify-center md:justify-start gap-5 md:gap-8 mb-5">
+                    <div class="text-center md:text-left">
+                        <p class="text-2xl font-bold text-white" th:text="${chapterCount}"></p>
+                        <p class="text-xs text-indigo-200/60 uppercase tracking-wider">Chapters</p>
+                    </div>
+                    <div class="w-px h-10 bg-white/10 hidden md:block"></div>
+                    <div class="text-center md:text-left">
+                        <p class="text-2xl font-bold text-white" th:text="${#numbers.formatDecimal(totalViews, 0, 'COMMA', 0, 'POINT')}"></p>
+                        <p class="text-xs text-indigo-200/60 uppercase tracking-wider">Views</p>
+                    </div>
+                    <div class="w-px h-10 bg-white/10 hidden md:block"></div>
+                    <div class="text-center md:text-left">
+                        <div class="star-rating text-2xl" id="heroStars">
+                            <span class="star" th:each="s : ${#numbers.sequence(1, 5)}" th:classappend="${s <= roundedRating} ? 'active' : 'inactive'">&#9733;</span>
+                        </div>
+                        <p class="text-xs text-indigo-200/60 uppercase tracking-wider mt-0.5">
+                            <span class="text-amber-400 font-semibold text-sm" th:text="${novel.rating}"></span> / 5.0
+                        </p>
+                    </div>
+                </div>
+
+                <!-- CTA Buttons -->
+                <div class="flex flex-wrap items-center justify-center md:justify-start gap-3 mt-6">
+                    <a th:href="${firstChapterId} ? @{/reader(chapterId=${firstChapterId})} : '#'" class="btn-read inline-flex items-center gap-2.5 px-7 py-3.5 bg-gradient-to-r from-brand-600 to-accent-600 hover:from-brand-700 hover:to-accent-700 text-white font-semibold rounded-xl shadow-lg transition-all">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.75 3.5a.75.75 0 00-.75.75v11.5c0 .414.336.75.75.75h.5a.75.75 0 00.75-.75V4.25a.75.75 0 00-.75-.75h-.5zm5 0a.75.75 0 00-.75.75v11.5c0 .414.336.75.75.75h.5a.75.75 0 00.75-.75V4.25a.75.75 0 00-.75-.75h-.5z"/></svg>
+                        Read First Chapter
+                    </a>
+                    <button th:attr="data-novel-id=${novelId}, data-bookmarked=${isBookmarked}"
+                            onclick="toggleBookmark(this)" th:class="'btn-bookmark inline-flex items-center gap-2.5 px-6 py-3.5 bg-white/10 backdrop-blur-sm hover:bg-white/20 text-white rounded-xl border border-white/20 transition-all group' + (${isBookmarked} ? ' liked' : '')">
+                        <svg class="w-5 h-5 transition-all group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                        <span th:text="${isBookmarked} ? 'Bookmarked' : 'Bookmark'">Bookmark</span>
+                    </button>
+                    <button class="inline-flex items-center gap-2 px-4 py-3.5 text-white/60 hover:text-white transition-all">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== MAIN CONTENT ==================== -->
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
+    <div class="flex flex-col lg:flex-row gap-8 lg:gap-10">
+
+        <!-- ===== LEFT COLUMN ===== -->
+        <div class="flex-1 min-w-0">
+
+            <!-- Tabs -->
+            <div class="flex items-center gap-2 border-b border-slate-200 pb-0.5 mb-7" id="tabBar">
+                <button onclick="switchTab('description', this)" class="tab-btn active">Description</button>
+                <button onclick="switchTab('chapters', this)" class="tab-btn">
+                    Chapter List
+                    <span class="ml-1.5 text-xs bg-slate-200 text-slate-500 px-2 py-0.5 rounded-full" th:text="${chapterCount}"></span>
+                </button>
+            </div>
+
+            <!-- Tab: Description -->
+            <div id="tabDescription" class="tab-content">
+                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 md:p-8">
+                    <div class="desc-content text-sm md:text-base leading-relaxed text-slate-600" th:utext="${novel.description}"></div>
+                    <button onclick="toggleReadMore(this)" class="mt-4 text-sm font-medium text-brand-600 hover:text-brand-700 transition-colors flex items-center gap-1.5" id="readMoreBtn">
+                        <span>Read more</span>
+                        <svg class="w-4 h-4 transition-transform" id="readMoreIcon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tab: Chapter List -->
+            <div id="tabChapters" class="tab-content hidden">
+                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <span class="text-sm font-medium text-slate-600">
+                            <span th:text="${chapterCount}"></span> chapters published
+                        </span>
+                        <select onchange="filterChapters(this.value)" class="text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-slate-500 focus:outline-none focus:border-brand-500 cursor-pointer">
+                            <option value="all">All</option>
+                            <option value="latest">Latest</option>
+                            <option value="oldest">Oldest</option>
+                        </select>
+                    </div>
+                    <div class="divide-y divide-slate-100" id="chapterList">
+                        <div th:each="ch, iter : ${chapters}" class="chapter-row flex items-center justify-between px-6 py-3.5 cursor-pointer border-l-2 border-transparent hover:border-l-brand-500 transition-all" th:attr="data-chapter-id=${ch.id}">
+                            <div class="flex items-center gap-4 min-w-0">
+                                <span class="chapter-number w-8 text-sm font-semibold text-slate-400 flex-shrink-0 text-right" th:text="${ch.number}"></span>
+                                <div class="min-w-0">
+                                    <p class="text-sm font-medium text-slate-700 truncate max-w-md" th:text="${ch.title}"></p>
+                                    <p class="text-xs text-slate-400 mt-0.5" th:text="${ch.date}"></p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-4 flex-shrink-0">
+                                <span class="text-xs text-slate-400 flex items-center gap-1">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                    <span th:text="${#numbers.formatDecimal(ch.views, 0, 'COMMA', 0, 'POINT')}"></span>
+                                </span>
+                                <a th:href="@{/reader(chapterId=${ch.id})}" class="text-xs font-medium text-brand-600 hover:text-brand-700 opacity-0 group-hover:opacity-100 transition-opacity chapter-row:hover:opacity-100">Read</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== RIGHT SIDEBAR ===== -->
+        <div class="w-full lg:w-80 flex-shrink-0">
+            <div class="lg:sticky lg:top-24 space-y-6">
+
+                <!-- Info Card -->
+                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+                    <h3 class="text-sm font-semibold text-slate-800 mb-4">Novel Information</h3>
+                    <div class="space-y-3.5 text-sm">
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Author</span>
+                            <span class="font-medium text-slate-700" th:text="${novel.author}"></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Category</span>
+                            <span class="font-medium text-brand-600" th:text="${novel.category}"></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Status</span>
+                            <span class="font-medium" th:classappend="${novel.status == 'Ongoing'} ? 'text-emerald-600' : 'text-sky-600'" th:text="${novel.status}"></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Chapters</span>
+                            <span class="font-medium text-slate-700" th:text="${chapterCount}"></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Views</span>
+                            <span class="font-medium text-slate-700" th:text="${#numbers.formatDecimal(totalViews, 0, 'COMMA', 0, 'POINT')}"></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Rating</span>
+                            <span class="font-medium text-amber-500" th:text="${novel.rating} + ' / 5.0'"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Related Novels -->
+                <div th:if="${!#lists.isEmpty(relatedNovels)}" class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+                    <h3 class="text-sm font-semibold text-slate-800 mb-4">Related Novels</h3>
+                    <div class="space-y-4">
+                        <div th:each="rel : ${relatedNovels}" class="flex gap-3.5 group cursor-pointer">
+                            <a th:href="@{/novel/{id}(id=${rel.id})}" class="w-14 h-20 flex-shrink-0 rounded-lg overflow-hidden bg-slate-100 shadow-sm">
+                                <img th:src="@{'/images/' + ${rel.coverUrl}}" th:alt="${rel.title}" class="w-full h-full object-cover">
+                            </a>
+                            <div class="flex-1 min-w-0">
+                                <a th:href="@{/novel/{id}(id=${rel.id})}" class="text-sm font-semibold text-slate-700 leading-snug line-clamp-2 group-hover:text-brand-600 transition-colors" th:text="${rel.title}"></a>
+                                <p class="text-xs text-slate-500 mt-0.5" th:text="${rel.author}"></p>
+                                <div class="flex items-center gap-2 mt-1.5">
+                                    <span class="text-[10px] font-medium text-amber-500">&#9733; <span th:text="${rel.rating}"></span></span>
+                                    <span class="text-[10px] text-slate-400">|</span>
+                                    <span class="text-[10px] text-slate-400" th:text="${#numbers.formatDecimal(rel.viewCount, 0, 'COMMA', 0, 'POINT')}"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- ==================== COMMENTS & REVIEWS ==================== -->
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
+    <div class="max-w-4xl">
+
+        <!-- Section Header -->
+        <div class="flex items-center justify-between mb-6">
+            <div class="flex items-center gap-3">
+                <div class="w-1.5 h-7 bg-gradient-to-b from-brand-500 to-accent-500 rounded-full"></div>
+                <h2 class="text-xl lg:text-2xl font-bold text-slate-800">
+                    Reviews & Comments
+                    <span class="text-base font-normal text-slate-400 ml-2" th:text="'(' + ${commentCount} + ')'"></span>
+                </h2>
+            </div>
+            <div class="flex items-center gap-1.5 bg-white rounded-xl border border-slate-200 p-1 shadow-sm" id="commentFilterTabs">
+                <button onclick="switchCommentFilter('recent', this)" class="comment-filter-btn px-3.5 py-1.5 text-xs font-medium rounded-lg transition-all active bg-brand-600 text-white">Most Recent</button>
+                <button onclick="switchCommentFilter('top', this)" class="comment-filter-btn px-3.5 py-1.5 text-xs font-medium rounded-lg transition-all text-slate-500 hover:text-slate-700">Top Liked</button>
+            </div>
+        </div>
+
+        <!-- Rating Summary -->
+        <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 mb-6 flex flex-wrap items-center gap-5">
+            <div class="text-center">
+                <p class="text-3xl font-bold text-slate-800" th:text="${novel.rating}"></p>
+                <div class="star-rating text-sm mt-0.5">
+                    <span th:each="s : ${#numbers.sequence(1, 5)}"
+                          th:classappend="${s <= roundedRating} ? 'text-amber-400' : 'text-slate-200'">&#9733;</span>
+                </div>
+                <p class="text-xs text-slate-400 mt-0.5" th:text="${commentCount} + ' reviews'"></p>
+            </div>
+            <div class="w-px h-12 bg-slate-200 hidden sm:block"></div>
+            <div class="flex-1 grid grid-cols-5 gap-1.5 text-xs min-w-[200px]">
+                <div th:each="star : ${#numbers.sequence(5, 1, -1)}" class="flex items-center gap-2">
+                    <span class="text-slate-500 w-3 text-right" th:text="${star}"></span>
+                    <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full rounded-full bg-amber-400"
+                             th:style="${star == 5 ? 'width:62%' : star == 4 ? 'width:24%' : star == 3 ? 'width:9%' : star == 2 ? 'width:3%' : 'width:2%'}"></div>
+                    </div>
+                    <span class="text-slate-400 w-6"
+                          th:text="${star == 5 ? '62%' : star == 4 ? '24%' : star == 3 ? '9%' : star == 2 ? '3%' : '2%'}"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Comment Input -->
+        <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 mb-6">
+            <div class="flex items-center gap-3 mb-4">
+                <span class="text-sm font-medium text-slate-700">Your Rating</span>
+                <div class="flex gap-1" id="starInput">
+                    <button type="button" th:each="s : ${#numbers.sequence(1, 5)}"
+                            onmouseenter="hoverStar(this)" onmouseleave="resetStars()" onclick="setRating(this)"
+                            class="star-input text-2xl text-slate-200 hover:text-amber-400 transition-all duration-150"
+                            th:attr="data-value=${s}">&#9733;</button>
+                </div>
+                <span class="text-sm text-slate-400 ml-1" id="ratingLabel">Select rating</span>
+            </div>
+            <div class="focus-within:border-brand-500 border-2 border-slate-200 rounded-xl transition-all duration-200 overflow-hidden">
+                <textarea id="commentText" rows="3" placeholder="Share your thoughts about this novel..." class="w-full px-4 py-3.5 text-sm text-slate-700 placeholder-slate-400 border-none outline-none resize-none bg-transparent"></textarea>
+                <div class="flex items-center justify-between px-4 py-2.5 bg-slate-50 border-t border-slate-100">
+                    <div class="flex items-center gap-2 text-slate-400">
+                        <span class="text-xs">Markdown supported</span>
+                    </div>
+                    <button onclick="submitComment()" class="px-5 py-2 text-sm font-semibold text-white bg-gradient-to-r from-brand-600 to-accent-600 hover:from-brand-700 hover:to-accent-700 rounded-xl shadow-sm transition-all">
+                        Submit Comment
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Comments List -->
+        <div class="space-y-4" id="commentsContainer">
+            <div th:each="comment : ${comments}" class="comment-item bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden" th:data-likes="${comment.likes}" th:data-id="${comment.id}">
+                <!-- Main Comment -->
+                <div class="p-5">
+                    <div class="flex items-start gap-3.5">
+                        <div class="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0 shadow-sm"
+                             th:style="${'background: #' + comment.avatarColor}"
+                             th:text="${comment.avatar}"></div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center flex-wrap gap-2 mb-0.5">
+                                <span class="text-sm font-semibold text-slate-800" th:text="${comment.user}"></span>
+                                <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-bold text-white bg-brand-600 rounded-md">
+                                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"/></svg>
+                                    VERIFIED
+                                </span>
+                                <span th:if="${comment.isTop}" class="px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 bg-amber-50 rounded-md border border-amber-200">TOP REVIEW</span>
+                            </div>
+                            <div class="flex items-center gap-2.5 text-xs text-slate-400">
+                                <div class="star-rating text-xs">
+                                    <span th:each="s : ${#numbers.sequence(1, 5)}"
+                                          th:classappend="${s <= comment.rating} ? 'text-amber-400' : 'text-slate-200'">&#9733;</span>
+                                </div>
+                                <span th:text="${comment.timestamp}"></span>
+                            </div>
+                            <p class="text-sm text-slate-600 mt-2.5 leading-relaxed" th:text="${comment.text}"></p>
+                            <div class="flex items-center gap-4 mt-3 pt-2">
+                                <button onclick="toggleCommentLike(this)" class="flex items-center gap-1.5 text-xs text-slate-400 hover:text-brand-600 transition-colors group">
+                                    <svg class="w-4 h-4 transition-all group-hover:scale-110" th:classappend="${comment.liked} ? 'text-brand-600 fill-brand-600' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"/></svg>
+                                    <span th:text="${#numbers.formatDecimal(comment.likes, 0, 'COMMA', 0, 'POINT')}" class="like-count"></span>
+                                </button>
+                                <button onclick="toggleReply(this)" class="flex items-center gap-1.5 text-xs text-slate-400 hover:text-brand-600 transition-colors">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+                                    Reply
+                                </button>
+                                <button th:data-id="${comment.id}" onclick="openReportModal('COMMENT', this.dataset.id)" class="flex items-center gap-1.5 text-xs text-slate-400 hover:text-red-500 transition-colors ml-auto">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M3 10h18M3 7l9-4 9 4M4 10v11m16-11v11M8 14v3m4-3v3m4-3v3"/></svg>
+                                    Report
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Nested Replies -->
+                <div th:if="${!#lists.isEmpty(comment.replies)}" class="ml-6 mr-5 pl-5 border-l-2 border-brand-100 space-y-0">
+                    <div th:each="reply : ${comment.replies}" class="reply-item border-t border-slate-50 first:border-t-0">
+                        <div class="py-4 pr-4">
+                            <div class="flex items-start gap-3">
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0 shadow-sm"
+                                     th:style="${'background: #' + reply.avatarColor}"
+                                     th:text="${reply.avatar}"></div>
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center gap-2 mb-0.5">
+                                        <span class="text-sm font-semibold text-slate-700" th:text="${reply.user}"></span>
+                                        <span class="text-xs text-slate-400">replied to</span>
+                                        <span class="text-xs font-medium text-brand-600" th:text="${'@' + reply.parentAuthor}"></span>
+                                    </div>
+                                    <div class="flex items-center gap-2.5 text-xs text-slate-400 mb-1">
+                                        <span th:text="${reply.timestamp}"></span>
+                                    </div>
+                                    <p class="text-sm text-slate-600 leading-relaxed" th:text="${reply.text}"></p>
+                                    <div class="flex items-center gap-4 mt-2">
+                                        <button onclick="toggleCommentLike(this)" class="flex items-center gap-1.5 text-xs text-slate-400 hover:text-brand-600 transition-colors">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"/></svg>
+                                            <span th:text="${#numbers.formatDecimal(reply.likes, 0, 'COMMA', 0, 'POINT')}" class="like-count"></span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Inline Reply Box (hidden by default) -->
+                <div class="hidden reply-box border-t border-slate-100 px-5 py-3.5 bg-slate-50/50" th:attr="data-comment-id=${comment.id}">
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-brand-400 to-accent-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">Y</div>
+                        <div class="flex-1 flex gap-2">
+                            <input type="text" placeholder="Write a reply..." class="reply-input flex-1 px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-400/40 focus:border-brand-500 transition-all">
+                            <button onclick="submitReply(this)" class="px-4 py-2 text-sm font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-xl transition-all">Reply</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== FOOTER ==================== -->
+<footer class="bg-slate-900 text-slate-400 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-8 lg:gap-12">
+            <div class="col-span-2 md:col-span-1">
+                <div class="flex items-center gap-2.5 mb-4">
+                    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-500 to-accent-500 flex items-center justify-center shadow-md">
+                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    </div>
+                    <span class="text-lg font-bold text-white">NovelVerse</span>
+                </div>
+                <p class="text-sm leading-relaxed text-slate-500">The ultimate platform for web novel enthusiasts.</p>
+            </div>
+            <div>
+                <h4 class="text-white font-semibold text-sm mb-4">Browse</h4>
+                <ul class="space-y-2.5">
+                    <li><a href="#" class="text-sm hover:text-white">Popular Novels</a></li>
+                    <li><a href="#" class="text-sm hover:text-white">New Releases</a></li>
+                    <li><a href="#" class="text-sm hover:text-white">Completed Series</a></li>
+                    <li><a href="#" class="text-sm hover:text-white">Categories</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-white font-semibold text-sm mb-4">Community</h4>
+                <ul class="space-y-2.5">
+                    <li><a href="#" class="text-sm hover:text-white">Forums</a></li>
+                    <li><a href="#" class="text-sm hover:text-white">Discord</a></li>
+                    <li><a href="#" class="text-sm hover:text-white">Writing Contest</a></li>
+                    <li><a href="#" class="text-sm hover:text-white">Help Center</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-white font-semibold text-sm mb-4">Support</h4>
+                <ul class="space-y-2.5">
+                    <li><a href="#" class="text-sm hover:text-white">Contact Us</a></li>
+                    <li><a href="#" class="text-sm hover:text-white">Privacy Policy</a></li>
+                    <li><a href="#" class="text-sm hover:text-white">Terms of Service</a></li>
+                    <li><a href="#" class="text-sm hover:text-white">DMCA</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="mt-10 pt-8 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p class="text-xs text-slate-600">&copy; 2026 NovelVerse. All rights reserved.</p>
+            <div class="flex items-center gap-4">
+                <a href="#" class="text-slate-500 hover:text-white"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M24 4.557c-.883.392-1.832.656-2.828.775 1.017-.609 1.798-1.574 2.165-2.724-.951.564-2.005.974-3.127 1.195-.897-.957-2.178-1.555-3.594-1.555-3.179 0-5.515 2.966-4.797 6.045-4.091-.205-7.719-2.165-10.148-5.144-1.29 2.213-.669 5.108 1.523 6.574-.806-.026-1.566-.247-2.229-.616-.054 2.281 1.581 4.415 3.949 4.89-.693.188-1.452.232-2.224.084.626 1.956 2.444 3.379 4.6 3.419-2.07 1.623-4.678 2.348-7.29 2.04 2.179 1.397 4.768 2.212 7.548 2.212 9.142 0 14.307-7.721 13.995-14.646.962-.695 1.797-1.562 2.457-2.549z"/></svg></a>
+                <a href="#" class="text-slate-500 hover:text-white"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg></a>
+                <a href="#" class="text-slate-500 hover:text-white"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M9 8h-3v4h3v12h5v-12h3.642l.358-4h-4v-1.667c0-.955.192-1.333 1.115-1.333h2.885v-5h-3.808c-3.596 0-5.192 1.583-5.192 4.615v3.385z"/></svg></a>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<!-- ==================== JAVASCRIPT ==================== -->
+<script>
+    // ---- Tabs ----
+    function switchTab(tab, btn) {
+        document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+        document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.remove('hidden');
+    }
+
+    // ---- Read More ----
+    function toggleReadMore(btn) {
+        const content = btn.previousElementSibling;
+        const icon = document.getElementById('readMoreIcon');
+        if (content.style.maxHeight) {
+            content.style.maxHeight = null;
+            btn.querySelector('span').textContent = 'Read more';
+            icon.style.transform = 'rotate(0deg)';
+        } else {
+            content.style.maxHeight = content.scrollHeight + 'px';
+            btn.querySelector('span').textContent = 'Show less';
+            icon.style.transform = 'rotate(180deg)';
+        }
+    }
+
+    // ---- Chapter Filter ----
+    function filterChapters(value) {
+        const rows = document.querySelectorAll('#chapterList .chapter-row');
+        const items = Array.from(rows);
+        const container = document.getElementById('chapterList');
+        if (value === 'latest') {
+            items.reverse().forEach(el => container.appendChild(el));
+        } else if (value === 'oldest') {
+            items.sort((a, b) => {
+                const numA = parseInt(a.querySelector('.chapter-number').textContent);
+                const numB = parseInt(b.querySelector('.chapter-number').textContent);
+                return numA - numB;
+            }).forEach(el => container.appendChild(el));
+        } else {
+            items.sort((a, b) => {
+                const numA = parseInt(a.querySelector('.chapter-number').textContent);
+                const numB = parseInt(b.querySelector('.chapter-number').textContent);
+                return numB - numA;
+            }).forEach(el => container.appendChild(el));
+        }
+    }
+
+    // ---- Bookmark Toggle (with backend) ----
+    function toggleBookmark(btn) {
+        var novelId = btn.dataset.novelId;
+        if (!novelId) return;
+
+        var csrfToken = document.querySelector('meta[name="_csrf"]') ? document.querySelector('meta[name="_csrf"]').content : null;
+        var csrfHeader = document.querySelector('meta[name="_csrf_header"]') ? document.querySelector('meta[name="_csrf_header"]').content : null;
+
+        var headers = { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' };
+        if (csrfToken && csrfHeader) headers[csrfHeader] = csrfToken;
+
+        fetch('/novel/' + novelId + '/bookmark', {
+            method: 'POST',
+            headers: headers
+        }).then(function(response) {
+            return response.json();
+        }).then(function(data) {
+            if (data.bookmarked) {
+                btn.classList.add('liked');
+                btn.querySelector('span').textContent = 'Bookmarked';
+            } else {
+                btn.classList.remove('liked');
+                btn.querySelector('span').textContent = 'Bookmark';
+            }
+        }).catch(function() {
+            // Fallback: toggle UI only
+            btn.classList.toggle('liked');
+            var span = btn.querySelector('span');
+            span.textContent = span.textContent === 'Bookmark' ? 'Bookmarked' : 'Bookmark';
+        });
+    }
+
+    // Init: limit description height
+    document.addEventListener('DOMContentLoaded', function() {
+        const descContent = document.querySelector('.desc-content');
+        if (descContent && descContent.scrollHeight > 320) {
+            descContent.style.maxHeight = '320px';
+            descContent.style.overflow = 'hidden';
+            descContent.style.transition = 'max-height 0.4s ease';
+        } else {
+            const readMoreBtn = document.getElementById('readMoreBtn');
+            if (readMoreBtn) readMoreBtn.style.display = 'none';
+        }
+    });
+
+    // ---- Star Rating Input ----
+    let selectedRating = 0;
+    function hoverStar(el) {
+        const stars = document.querySelectorAll('.star-input');
+        const val = parseInt(el.dataset.value);
+        stars.forEach((s, i) => {
+            s.style.color = i < val ? '#f59e0b' : '#e2e8f0';
+            if (i < val) s.style.textShadow = '0 0 8px rgba(245,158,11,0.4)';
+            else s.style.textShadow = 'none';
+        });
+    }
+    function resetStars() {
+        const stars = document.querySelectorAll('.star-input');
+        stars.forEach((s, i) => {
+            s.style.color = i < selectedRating ? '#f59e0b' : '#e2e8f0';
+            s.style.textShadow = i < selectedRating ? '0 0 8px rgba(245,158,11,0.4)' : 'none';
+        });
+    }
+    function setRating(el) {
+        selectedRating = parseInt(el.dataset.value);
+        document.getElementById('ratingLabel').textContent = selectedRating + ' / 5';
+        resetStars();
+    }
+
+    // ---- Submit Comment (with backend) ----
+    function submitComment() {
+        var novelId = document.querySelector('[data-novel-id]').dataset.novelId;
+        var content = document.getElementById('commentText').value.trim();
+        if (!content) {
+            alert('Please enter a comment.');
+            return;
+        }
+
+        var csrfToken = document.querySelector('meta[name="_csrf"]') ? document.querySelector('meta[name="_csrf"]').content : null;
+        var csrfHeader = document.querySelector('meta[name="_csrf_header"]') ? document.querySelector('meta[name="_csrf_header"]').content : null;
+
+        var headers = { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' };
+        if (csrfToken && csrfHeader) headers[csrfHeader] = csrfToken;
+
+        var params = new URLSearchParams();
+        params.set('content', content);
+        if (selectedRating > 0) params.set('rating', selectedRating);
+
+        fetch('/novel/' + novelId + '/comment', {
+            method: 'POST',
+            headers: headers,
+            body: params.toString()
+        }).then(function(response) {
+            return response.json();
+        }).then(function(data) {
+            if (data.success) {
+                document.getElementById('commentText').value = '';
+                selectedRating = 0;
+                document.getElementById('ratingLabel').textContent = 'Select rating';
+                resetStars();
+                location.reload();
+            } else {
+                alert(data.message || 'Failed to submit comment.');
+            }
+        }).catch(function() {
+            alert('An error occurred. Please try again.');
+        });
+    }
+
+    // ---- Comment Like ----
+    function toggleCommentLike(btn) {
+        const svg = btn.querySelector('svg');
+        const count = btn.querySelector('.like-count');
+        let current = parseInt(count.textContent.replace(/,/g, ''));
+        if (svg.classList.contains('text-brand-600')) {
+            svg.classList.remove('text-brand-600', 'fill-brand-600');
+            current--;
+        } else {
+            svg.classList.add('text-brand-600', 'fill-brand-600');
+            current++;
+        }
+        count.textContent = current.toLocaleString();
+    }
+
+    // ---- Toggle Reply Box ----
+    function toggleReply(btn) {
+        var commentItem = btn.closest('.comment-item');
+        var replyBox = commentItem.querySelector('.reply-box');
+        if (replyBox) {
+            replyBox.classList.toggle('hidden');
+            var input = replyBox.querySelector('.reply-input');
+            if (input && !replyBox.classList.contains('hidden')) input.focus();
+        }
+    }
+
+    // ---- Submit Reply (with backend) ----
+    function submitReply(btn) {
+        var replyBox = btn.closest('.reply-box');
+        var input = replyBox.querySelector('.reply-input');
+        var content = input.value.trim();
+        if (!content) return;
+
+        var commentItem = btn.closest('.comment-item');
+        var commentId = commentItem.dataset.id;
+        var novelId = document.querySelector('[data-novel-id]').dataset.novelId;
+
+        var csrfToken = document.querySelector('meta[name="_csrf"]') ? document.querySelector('meta[name="_csrf"]').content : null;
+        var csrfHeader = document.querySelector('meta[name="_csrf_header"]') ? document.querySelector('meta[name="_csrf_header"]').content : null;
+
+        var headers = { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' };
+        if (csrfToken && csrfHeader) headers[csrfHeader] = csrfToken;
+
+        var params = new URLSearchParams();
+        params.set('parentId', commentId);
+        params.set('content', content);
+
+        fetch('/novel/' + novelId + '/reply', {
+            method: 'POST',
+            headers: headers,
+            body: params.toString()
+        }).then(function(response) {
+            return response.json();
+        }).then(function(data) {
+            if (data.success) {
+                input.value = '';
+                replyBox.classList.add('hidden');
+                location.reload();
+            } else {
+                alert(data.message || 'Failed to submit reply.');
+            }
+        }).catch(function() {
+            alert('An error occurred. Please try again.');
+        });
+    }
+
+    // ---- Comment Filter ----
+    function switchCommentFilter(filter, btn) {
+        document.querySelectorAll('.comment-filter-btn').forEach(b => {
+            b.classList.remove('active', 'bg-brand-600', 'text-white');
+            b.classList.add('text-slate-500');
+        });
+        btn.classList.add('active', 'bg-brand-600', 'text-white');
+        btn.classList.remove('text-slate-500');
+
+        const container = document.getElementById('commentsContainer');
+        const items = Array.from(container.querySelectorAll('.comment-item'));
+        if (filter === 'top') {
+            items.sort((a, b) => parseInt(b.dataset.likes) - parseInt(a.dataset.likes));
+        } else {
+            items.sort((a, b) => parseInt(b.dataset.id) - parseInt(a.dataset.id));
+        }
+        items.forEach(el => container.appendChild(el));
+    }
+
+    // ---- Chapter row click to navigate ----
+    document.querySelectorAll('.chapter-row[data-chapter-id]').forEach(function(row) {
+        row.addEventListener('click', function(e) {
+            if (e.target.tagName === 'A') return;
+            var chapterId = row.dataset.chapterId;
+            if (chapterId) window.location.href = '/reader?chapterId=' + chapterId;
+        });
+    });
+
+    // ---- Report Modal ----
+    let reportTargetType = '';
+    let reportTargetId = null;
+
+    function openReportModal(targetType, targetId) {
+        reportTargetType = targetType;
+        reportTargetId = targetId;
+        document.getElementById('reportModal').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeReportModal() {
+        document.getElementById('reportModal').classList.add('hidden');
+        document.body.style.overflow = '';
+        document.getElementById('reportReason').value = '';
+        document.getElementById('reportDescription').value = '';
+    }
+
+    function submitReport() {
+        var reason = document.getElementById('reportReason').value;
+        var description = document.getElementById('reportDescription').value.trim();
+        if (!reason) {
+            alert('Please select a reason.');
+            return;
+        }
+
+        var csrfToken = document.querySelector('meta[name="_csrf"]') ? document.querySelector('meta[name="_csrf"]').content : null;
+        var csrfHeader = document.querySelector('meta[name="_csrf_header"]') ? document.querySelector('meta[name="_csrf_header"]').content : null;
+        var headers = { 'Content-Type': 'application/json' };
+        if (csrfToken && csrfHeader) headers[csrfHeader] = csrfToken;
+
+        fetch('/api/v1/reports', {
+            method: 'POST',
+            headers: headers,
+            body: JSON.stringify({
+                targetType: reportTargetType,
+                targetId: reportTargetId,
+                reason: reason,
+                description: description
+            })
+        }).then(function(res) { return res.json(); })
+          .then(function(data) {
+            if (data.success) {
+                closeReportModal();
+                showToast('Report submitted successfully.');
+            } else {
+                alert(data.message || 'Failed to submit report.');
+            }
+        }).catch(function() {
+            alert('An error occurred. Please try again.');
+        });
+    }
+
+    function showToast(msg) {
+        var t = document.createElement('div');
+        t.className = 'fixed top-5 right-5 z-[100] px-5 py-3 rounded-xl bg-emerald-500 text-white text-sm font-medium shadow-2xl';
+        t.textContent = msg;
+        document.body.appendChild(t);
+        setTimeout(function() { t.remove(); }, 3000);
+    }
+</script>
+
+<!-- Report Modal -->
+<div id="reportModal" class="fixed inset-0 z-50 hidden" style="background:rgba(15,23,42,0.55);backdrop-filter:blur(4px);">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+            <h3 class="text-lg font-bold text-slate-800 mb-1">Report Content</h3>
+            <p class="text-sm text-slate-400 mb-5">Help us keep the community safe.</p>
+
+            <label class="block text-sm font-medium text-slate-600 mb-1.5">Reason <span class="text-red-500">*</span></label>
+            <select id="reportReason" class="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-400/30 focus:border-brand-400 mb-4">
+                <option value="">Select a reason...</option>
+                <option value="SPAM">Spam</option>
+                <option value="TOXIC_LANGUAGE">Toxic Language</option>
+                <option value="COPYRIGHT">Copyright Infringement</option>
+                <option value="OTHER">Other</option>
+            </select>
+
+            <label class="block text-sm font-medium text-slate-600 mb-1.5">Description (optional)</label>
+            <textarea id="reportDescription" rows="3" placeholder="Add more details..." class="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-400/30 focus:border-brand-400 resize-none mb-5"></textarea>
+
+            <div class="flex gap-3">
+                <button onclick="closeReportModal()" class="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all">Cancel</button>
+                <button onclick="submitReport()" class="flex-1 px-4 py-2.5 bg-red-500 hover:bg-red-600 text-white text-sm font-semibold rounded-xl shadow-md transition-all">Submit Report</button>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

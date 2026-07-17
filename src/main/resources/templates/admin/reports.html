@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Abuse Reports - Admin | NovelVerse</title>
+    <meta th:if="${_csrf != null}" name="_csrf" th:content="${_csrf.token}"/>
+    <meta th:if="${_csrf != null}" name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {50: '#eef2ff',100: '#e0e7ff',200: '#c7d2fe',300: '#a5b4fc',400: '#818cf8',500: '#6366f1',600: '#4f46e5',700: '#4338ca',800: '#3730a3',900: '#312e81',950: '#1e1b4b'},
+                        accent: {50: '#f5f3ff',100: '#ede9fe',200: '#ddd6fe',300: '#c4b5fd',400: '#a78bfa',500: '#8b5cf6',600: '#7c3aed',700: '#6d28d9',800: '#5b21b6',900: '#4c1d95',950: '#2e1065'},
+                    },
+                    fontFamily: {sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']},
+                }
+            }
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f1f5f9; }
+
+        .stat-card { transition: all 0.25s ease; }
+        .stat-card:hover { transform: translateY(-2px); }
+
+        .report-row { transition: all 0.25s ease; }
+        .report-row:hover { background: #f8fafc; }
+
+        .action-icon { transition: all 0.2s ease; cursor: pointer; }
+        .action-icon:active { transform: scale(0.9); }
+        .action-icon[disabled] { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
+
+        .reason-badge { transition: all 0.2s ease; }
+        .reason-spam { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+        .reason-toxic { background: #fce4ec; color: #c62828; border: 1px solid #f8b4c8; }
+        .reason-copyright { background: #dbeafe; color: #1d4ed8; border: 1px solid #bfdbfe; }
+
+        .type-icon { transition: all 0.2s ease; }
+
+        .status-dot { transition: all 0.3s ease; }
+
+        .filter-input { transition: all 0.2s ease; }
+        .filter-input:focus { background: white; }
+
+        .toast-enter { animation: toastSlide 0.35s ease-out; }
+        @keyframes toastSlide { from { opacity: 0; transform: translateY(16px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+        .modal-overlay { transition: opacity 0.3s ease; }
+        .modal-box { transition: all 0.3s ease; }
+        .modal-box.modal-closing { opacity: 0; transform: scale(0.95); }
+
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 3px; }
+
+        @media (max-width: 768px) {
+            .filter-bar { flex-direction: column; }
+            .action-group { flex-direction: column; }
+        }
+
+        .reason-spam-icon { color: #d97706; }
+        .reason-toxic-icon { color: #dc2626; }
+        .reason-copyright-icon { color: #2563eb; }
+    </style>
+</head>
+<body class="antialiased flex h-screen overflow-hidden">
+
+    <div th:replace="~{fragments/admin-sidebar :: adminSidebar('reports')}"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div th:replace="~{fragments/admin-navbar :: adminNavbar('Abuse Reports', 'Review and take action on user-flagged content')}"></div>
+
+        <main class="main-scroll flex-1 overflow-y-auto">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ===== PAGE HEADER ===== -->
+        <div class="flex items-center justify-between mb-6 flex-wrap gap-4">
+            <div>
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-800">Abuse Reports</h1>
+                <p class="text-sm text-slate-400 mt-1">Review and take action on user-flagged content</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-400">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span th:text="${openReports} + ' open'">8 open</span>
+                <span class="text-slate-200">|</span>
+                <span th:text="${dismissedReports} + ' dismissed'">2 dismissed</span>
+            </div>
+        </div>
+
+        <!-- ===== STATS CARDS ===== -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6">
+            <div class="stat-card bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Total</p>
+                        <p class="text-xl sm:text-2xl font-bold text-slate-800 mt-0.5" th:text="${totalReports}">10</p>
+                    </div>
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-slate-100 flex items-center justify-center">
+                        <svg class="w-4 h-4 sm:w-5 sm:h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 21l4-4V5a2 2 0 012-2h4a2 2 0 012 2v12l4 4"/></svg>
+                    </div>
+                </div>
+            </div>
+            <div class="stat-card bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Open</p>
+                        <p class="text-xl sm:text-2xl font-bold text-amber-600 mt-0.5" th:text="${openReports}">8</p>
+                    </div>
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-amber-50 flex items-center justify-center">
+                        <svg class="w-4 h-4 sm:w-5 sm:h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4.5c-.77-.833-2.694-.833-3.464 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
+                    </div>
+                </div>
+            </div>
+            <div class="stat-card bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Dismissed</p>
+                        <p class="text-xl sm:text-2xl font-bold text-slate-500 mt-0.5" th:text="${dismissedReports}">2</p>
+                    </div>
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-slate-50 flex items-center justify-center">
+                        <svg class="w-4 h-4 sm:w-5 sm:h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                </div>
+            </div>
+            <div class="stat-card bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Urgency</p>
+                        <p class="text-xl sm:text-2xl font-bold text-red-600 mt-0.5" th:text="${openReports > 5 ? 'High' : 'Normal'}">High</p>
+                    </div>
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-red-50 flex items-center justify-center">
+                        <svg class="w-4 h-4 sm:w-5 sm:h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== FILTER BAR ===== -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm mb-4">
+            <div class="filter-bar px-5 py-4 flex items-center gap-3">
+                <div class="relative flex-1 min-w-0">
+                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <input type="text" id="searchInput" oninput="filterReports()" placeholder="Search content, reporter, or target user..." class="filter-input w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-lg bg-slate-50 text-slate-600 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-400">
+                </div>
+                <select id="reasonFilter" onchange="filterReports()" class="px-3 py-2 text-xs border border-slate-200 rounded-lg bg-slate-50 text-slate-600 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-400">
+                    <option value="">All Reasons</option>
+                    <option value="Spam">Spam</option>
+                    <option value="Toxic Language">Toxic Language</option>
+                    <option value="Copyright Infringement">Copyright Infringement</option>
+                </select>
+                <select id="statusFilter" onchange="filterReports()" class="px-3 py-2 text-xs border border-slate-200 rounded-lg bg-slate-50 text-slate-600 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-400">
+                    <option value="">All Status</option>
+                    <option value="Open">Open</option>
+                    <option value="Dismissed">Dismissed</option>
+                </select>
+                <span id="filterCount" class="text-xs text-slate-400 whitespace-nowrap" th:text="${totalReports} + ' reports'">10 reports</span>
+            </div>
+        </div>
+
+        <!-- ===== REPORTS TABLE ===== -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-slate-100 bg-slate-50/50">
+                            <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-5 py-3.5">Content</th>
+                            <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-5 py-3.5">Reason</th>
+                            <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-5 py-3.5">Reporter</th>
+                            <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-5 py-3.5 hidden md:table-cell">Date</th>
+                            <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-5 py-3.5 hidden sm:table-cell">Status</th>
+                            <th class="text-right text-xs font-medium text-slate-500 uppercase tracking-wider px-5 py-3.5">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-50" id="reportTableBody">
+                        <tr th:each="r : ${reports}" class="report-row" th:attr="data-reason=${r.reason}, data-status=${r.status}" th:id="'report-' + ${r.id}">
+                            <!-- Content -->
+                            <td class="px-5 py-4">
+                                <div class="flex items-start gap-3 min-w-0 max-w-md">
+                                    <div th:classappend="${r.type == 'Comment'} ? 'bg-sky-50 border-sky-100 text-sky-600' : (${r.type == 'Chapter'} ? 'bg-amber-50 border-amber-100 text-amber-600' : 'bg-violet-50 border-violet-100 text-violet-600')"
+                                         class="type-icon w-8 h-8 rounded-lg border flex items-center justify-center flex-shrink-0 mt-0.5">
+                                        <svg th:if="${r.type == 'Comment'}" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                                        <svg th:if="${r.type == 'Chapter'}" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/></svg>
+                                        <svg th:if="${r.type == 'Novel'}" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2 mb-1">
+                                            <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider" th:text="${r.type}">Comment</span>
+                                            <span class="flex items-center gap-1.5 text-[11px] text-slate-400">
+                                                <span class="w-1 h-1 rounded-full bg-slate-300"></span>
+                                                <span>by</span>
+                                                <img th:src="${r.targetAvatar}" alt="" class="w-4 h-4 rounded-full">
+                                                <span class="font-medium text-slate-600" th:text="${r.targetUser}">user</span>
+                                            </span>
+                                        </div>
+                                        <p class="text-sm text-slate-700 leading-relaxed line-clamp-2" th:text="${r.content}">content</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <!-- Reason -->
+                            <td class="px-5 py-4">
+                                <span th:classappend="${r.reason == 'Spam'} ? 'reason-spam' : (${r.reason == 'Toxic Language'} ? 'reason-toxic' : 'reason-copyright')"
+                                      class="reason-badge inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap">
+                                    <svg th:if="${r.reason == 'Spam'}" class="reason-spam-icon w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 19v-8.93a2 2 0 01.89-1.66l7-4.66a2 2 0 012.22 0l7 4.66A2 2 0 0121 10.07V19a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13v-1a3 3 0 016 0v1"/></svg>
+                                    <svg th:if="${r.reason == 'Toxic Language'}" class="reason-toxic-icon w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                                    <svg th:if="${r.reason == 'Copyright Infringement'}" class="reason-copyright-icon w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    <span th:text="${r.reason}">Spam</span>
+                                </span>
+                            </td>
+                            <!-- Reporter -->
+                            <td class="px-5 py-4">
+                                <span class="text-sm font-medium text-slate-700" th:text="${r.reportedBy}">reporter</span>
+                            </td>
+                            <!-- Date -->
+                            <td class="px-5 py-4 hidden md:table-cell">
+                                <span class="text-sm text-slate-500 whitespace-nowrap" th:text="${#temporals.format(r.date, 'MMM dd, yyyy')}">date</span>
+                            </td>
+                            <!-- Status -->
+                            <td class="px-5 py-4 hidden sm:table-cell">
+                                <span th:if="${r.status == 'Open'}"
+                                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                                    <span class="status-dot w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                    Open
+                                </span>
+                                <span th:unless="${r.status == 'Open'}"
+                                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-50 text-slate-500 border border-slate-200">
+                                    <span class="status-dot w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                                    Dismissed
+                                </span>
+                            </td>
+                            <!-- Actions -->
+                            <td class="px-5 py-4 text-right">
+                                <div class="flex items-center justify-end gap-1.5">
+                                    <!-- Dismiss Flag -->
+                                    <button th:attr="onclick='dismissReport(' + ${r.id} + ')'"
+                                            th:disabled="${r.status != 'Open'}"
+                                            class="action-icon w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-all"
+                                            title="Dismiss Flag">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    </button>
+                                    <!-- Delete Content -->
+                                    <button th:attr="onclick='deleteContent(' + ${r.id} + ')'"
+                                            th:disabled="${r.status != 'Open'}"
+                                            class="action-icon w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-all"
+                                            title="Delete Content">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                    </button>
+                                    <!-- Ban Account -->
+                                    <button th:attr="onclick='banUser(' + ${r.id} + ')'"
+                                            th:disabled="${r.status != 'Open'}"
+                                            class="action-icon w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-all"
+                                            title="Ban Account">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <!-- Table footer -->
+            <div class="px-5 py-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+                <span>Showing <span id="showingCount" th:text="${totalReports}">10</span> reports</span>
+                <span class="text-[11px] text-slate-300">
+                    <span th:text="${openReports}"></span> need attention
+                </span>
+            </div>
+        </div>
+        </div>
+    </main>
+</div>
+
+    <!-- ===== CONFIRM MODAL ===== -->
+    <div id="confirmOverlay" class="modal-overlay fixed inset-0 bg-black/40 z-50 hidden" onclick="closeConfirm()"></div>
+    <div id="confirmBox" class="modal-box fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-white rounded-2xl shadow-2xl border border-slate-200 w-[90vw] max-w-sm hidden p-6">
+        <div id="confirmIcon" class="w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-4"></div>
+        <h3 id="confirmTitle" class="text-lg font-bold text-slate-800 text-center">Confirm Action</h3>
+        <p id="confirmDesc" class="text-sm text-slate-500 text-center mt-2 leading-relaxed">Are you sure you want to proceed?</p>
+        <div class="flex gap-3 mt-6">
+            <button onclick="closeConfirm()" class="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all">Cancel</button>
+            <button id="confirmProceedBtn" onclick="proceedAction()" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-all shadow-md">Proceed</button>
+        </div>
+    </div>
+
+    <!-- ===== TOAST ===== -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 bg-slate-800 text-white text-sm font-medium px-5 py-3 rounded-xl shadow-2xl toast-enter hidden" style="min-width: 220px;">
+        <span id="toastIcon"></span>
+        <span id="toastMessage">Action completed</span>
+    </div>
+
+<script>
+    // ===== CSRF HELPERS =====
+    function getCsrfToken() {
+        var meta = document.querySelector('meta[name="_csrf"]');
+        var header = document.querySelector('meta[name="_csrf_header"]');
+        if (meta && header && meta.getAttribute('content')) {
+            return { name: header.getAttribute('content'), value: meta.getAttribute('content') };
+        }
+        return null;
+    }
+    function getHeaders() {
+        var h = { 'Content-Type': 'application/json' };
+        var csrf = getCsrfToken();
+        if (csrf) h[csrf.name] = csrf.value;
+        return h;
+    }
+
+    // ===== STATE =====
+    let pendingAction = null;
+
+    // ===== FILTER =====
+    function filterReports() {
+        const search = document.getElementById('searchInput').value.toLowerCase();
+        const reason = document.getElementById('reasonFilter').value;
+        const status = document.getElementById('statusFilter').value;
+        const rows = document.querySelectorAll('#reportTableBody tr');
+        let visible = 0;
+
+        rows.forEach(function(row) {
+            const text = row.textContent.toLowerCase();
+            const rowReason = row.getAttribute('data-reason');
+            const rowStatus = row.getAttribute('data-status');
+
+            const matchSearch = !search || text.includes(search);
+            const matchReason = !reason || rowReason === reason;
+            const matchStatus = !status || rowStatus === status;
+
+            if (matchSearch && matchReason && matchStatus) {
+                row.style.display = '';
+                visible++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        document.getElementById('filterCount').textContent = visible + ' reports';
+        document.getElementById('showingCount').textContent = visible;
+    }
+
+    // ===== DISMISS =====
+    function dismissReport(id) {
+        pendingAction = { type: 'dismiss', id: id };
+        const icon = document.getElementById('confirmIcon');
+        icon.innerHTML = '<svg class="w-7 h-7 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
+        icon.className = 'w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-4 bg-emerald-50';
+        document.getElementById('confirmTitle').textContent = 'Dismiss Report';
+        document.getElementById('confirmDesc').textContent = 'This will mark the report as dismissed. No action will be taken against the reported content.';
+        const btn = document.getElementById('confirmProceedBtn');
+        btn.className = 'flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-all shadow-md bg-emerald-600 hover:bg-emerald-700';
+        btn.textContent = 'Dismiss Report';
+        showConfirm();
+    }
+
+    // ===== DELETE CONTENT =====
+    function deleteContent(id) {
+        pendingAction = { type: 'delete', id: id };
+        const icon = document.getElementById('confirmIcon');
+        icon.innerHTML = '<svg class="w-7 h-7 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>';
+        icon.className = 'w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-4 bg-red-50';
+        document.getElementById('confirmTitle').textContent = 'Delete Content';
+        document.getElementById('confirmDesc').textContent = 'This will permanently remove the reported content from the platform. This action cannot be undone.';
+        const btn = document.getElementById('confirmProceedBtn');
+        btn.className = 'flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-all shadow-md bg-red-500 hover:bg-red-600';
+        btn.textContent = 'Delete Content';
+        showConfirm();
+    }
+
+    // ===== BAN USER =====
+    function banUser(id) {
+        pendingAction = { type: 'ban', id: id };
+        const icon = document.getElementById('confirmIcon');
+        icon.innerHTML = '<svg class="w-7 h-7 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>';
+        icon.className = 'w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-4 bg-red-50';
+        document.getElementById('confirmTitle').textContent = 'Ban User Account';
+        document.getElementById('confirmDesc').textContent = 'This will permanently ban the user account that posted this content. They will lose access to their account.';
+        const btn = document.getElementById('confirmProceedBtn');
+        btn.className = 'flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-all shadow-md bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700';
+        btn.textContent = 'Ban Account';
+        showConfirm();
+    }
+
+    // ===== CONFIRM MODAL =====
+    function showConfirm() {
+        document.getElementById('confirmOverlay').classList.remove('hidden');
+        document.getElementById('confirmBox').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeConfirm() {
+        document.getElementById('confirmBox').classList.add('modal-closing');
+        setTimeout(function() {
+            document.getElementById('confirmOverlay').classList.add('hidden');
+            document.getElementById('confirmBox').classList.add('hidden');
+            document.getElementById('confirmBox').classList.remove('modal-closing');
+            document.body.style.overflow = '';
+        }, 200);
+    }
+
+    function proceedAction() {
+        if (!pendingAction) return;
+        const id = pendingAction.id;
+        const type = pendingAction.type;
+        const row = document.getElementById('report-' + id);
+        if (!row) return;
+
+        const btn = document.getElementById('confirmProceedBtn');
+        btn.disabled = true;
+
+        let apiUrl = '';
+        let method = 'PUT';
+
+        if (type === 'dismiss') {
+            apiUrl = '/api/v1/admin/reports/' + id + '/dismiss';
+        } else if (type === 'delete') {
+            apiUrl = '/api/v1/admin/reports/' + id + '/resolve';
+        } else if (type === 'ban') {
+            apiUrl = '/api/v1/admin/reports/' + id + '/resolve';
+        }
+
+        fetch(apiUrl, { method: method, headers: getHeaders() })
+            .then(function(response) {
+                if (!response.ok) throw new Error('Failed');
+                return response.json();
+            })
+            .then(function() {
+                const statusBadge = row.querySelector('td:nth-child(5) span');
+                const actions = row.querySelectorAll('.action-icon');
+                let toastMsg = '';
+                let toastIcon = '';
+
+                if (type === 'dismiss') {
+                    if (statusBadge) {
+                        statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-50 text-slate-500 border border-slate-200';
+                        statusBadge.innerHTML = '<span class="status-dot w-1.5 h-1.5 rounded-full bg-slate-400"></span> Dismissed';
+                    }
+                    actions.forEach(function(a) { a.setAttribute('disabled', 'true'); });
+                    row.setAttribute('data-status', 'Dismissed');
+                    toastMsg = 'Report #' + id + ' dismissed';
+                    toastIcon = '<svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
+                } else if (type === 'delete') {
+                    if (statusBadge) {
+                        statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200';
+                        statusBadge.innerHTML = '<span class="status-dot w-1.5 h-1.5 rounded-full bg-red-500"></span> Content Deleted';
+                    }
+                    actions.forEach(function(a) { a.setAttribute('disabled', 'true'); });
+                    row.setAttribute('data-status', 'Deleted');
+                    toastMsg = 'Content from report #' + id + ' deleted';
+                    toastIcon = '<svg class="w-4 h-4 text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>';
+                } else if (type === 'ban') {
+                    if (statusBadge) {
+                        statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200';
+                        statusBadge.innerHTML = '<span class="status-dot w-1.5 h-1.5 rounded-full bg-red-500"></span> User Banned';
+                    }
+                    const userSpan = row.querySelector('td:first-child .text-slate-600.font-medium');
+                    if (userSpan) {
+                        userSpan.className = 'font-medium text-red-600 line-through';
+                    }
+                    actions.forEach(function(a) { a.setAttribute('disabled', 'true'); });
+                    row.setAttribute('data-status', 'Banned');
+                    toastMsg = 'User from report #' + id + ' banned';
+                    toastIcon = '<svg class="w-4 h-4 text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>';
+                }
+
+                closeConfirm();
+                showToast(toastMsg, toastIcon);
+                pendingAction = null;
+            })
+            .catch(function() {
+                showToast('Action failed. Please try again.',
+                    '<svg class="w-4 h-4 text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>');
+            })
+            .finally(function() {
+                btn.disabled = false;
+            });
+    }
+
+    // Close on Escape
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            const overlay = document.getElementById('confirmOverlay');
+            if (!overlay.classList.contains('hidden')) closeConfirm();
+        }
+    });
+
+    // ===== TOAST =====
+    function showToast(message, iconHtml) {
+        const toast = document.getElementById('toast');
+        const msg = document.getElementById('toastMessage');
+        const icon = document.getElementById('toastIcon');
+        msg.textContent = message;
+        icon.innerHTML = iconHtml || '';
+        toast.classList.remove('hidden');
+        toast.style.animation = 'none';
+        void toast.offsetHeight;
+        toast.style.animation = 'toastSlide 0.35s ease-out';
+
+        clearTimeout(window.toastTimeout);
+        window.toastTimeout = setTimeout(function() {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(8px)';
+            setTimeout(function() {
+                toast.classList.add('hidden');
+                toast.style.opacity = '1';
+                toast.style.transform = '';
+            }, 300);
+        }, 3000);
+    }
+</script>
+
+</body>
+</html>

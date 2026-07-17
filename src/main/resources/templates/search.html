@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Novels - NovelVerse</title>
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {50: '#eef2ff',100: '#e0e7ff',200: '#c7d2fe',300: '#a5b4fc',400: '#818cf8',500: '#6366f1',600: '#4f46e5',700: '#4338ca',800: '#3730a3',900: '#312e81',950: '#1e1b4b'},
+                        accent: {50: '#f5f3ff',100: '#ede9fe',200: '#ddd6fe',300: '#c4b5fd',400: '#a78bfa',500: '#8b5cf6',600: '#7c3aed',700: '#6d28d9',800: '#5b21b6',900: '#4c1d95',950: '#2e1065'},
+                    },
+                    fontFamily: {sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']},
+                    animation: { 'fade-in': 'fadeIn 0.6s ease-out', 'slide-up': 'slideUp 0.5s ease-out', 'slide-down': 'slideDown 0.3s ease-out', 'zoom-in': 'zoomIn 0.3s ease-out' }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a5b4fc; }
+
+        .card-hover { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .card-hover:hover { transform: translateY(-4px); box-shadow: 0 20px 40px -12px rgba(79, 70, 229, 0.15); }
+        .card-hover img { transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        .card-hover:hover img { transform: scale(1.08); }
+
+        .chip { transition: all 0.25s ease; cursor: pointer; user-select: none; }
+        .chip.active { background: #d97706; color: white; border-color: #d97706; box-shadow: 0 2px 8px rgba(217,119,6,0.25); }
+        .chip:not(.active) { background: white; color: #64748b; border-color: #e2e8f0; }
+        .chip:not(.active):hover { border-color: #d97706; color: #d97706; background: #fffbeb; }
+
+        .status-radio { display: none; }
+        .status-label { transition: all 0.25s ease; cursor: pointer; user-select: none; }
+        .status-radio:checked + .status-label { background: #059669; color: white; border-color: #059669; box-shadow: 0 2px 8px rgba(5,150,105,0.25); }
+        .status-radio:not(:checked) + .status-label { background: white; color: #64748b; border-color: #e2e8f0; }
+        .status-radio:not(:checked) + .status-label:hover { border-color: #059669; color: #059669; background: #ecfdf5; }
+
+        input[type=range] { -webkit-appearance: none; appearance: none; height: 6px; background: #e2e8f0; border-radius: 3px; outline: none; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #d97706; cursor: pointer; box-shadow: 0 2px 6px rgba(217,119,6,0.3); transition: transform 0.2s; }
+        input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+        input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #d97706; cursor: pointer; border: none; }
+
+        .range-input { -webkit-appearance: none; appearance: none; height: 6px; border-radius: 3px; outline: none; }
+        .range-input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #059669; cursor: pointer; box-shadow: 0 2px 6px rgba(5,150,105,0.3); transition: transform 0.2s; }
+        .range-input::-webkit-slider-thumb:hover { transform: scale(1.15); }
+
+        .star-rating { color: #f59e0b; letter-spacing: 1px; }
+
+        .pagination-btn { min-width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; font-size: 14px; font-weight: 500; transition: all 0.2s; }
+        .pagination-btn.active { background: #d97706; color: white; box-shadow: 0 4px 12px rgba(217,119,6,0.3); }
+        .pagination-btn:not(.active) { background: white; color: #475569; border: 1px solid #e2e8f0; }
+        .pagination-btn:not(.active):hover { background: #fffbeb; border-color: #d97706; color: #d97706; }
+
+        .filter-toggle { transition: all 0.3s ease; }
+
+        @media (max-width: 768px) {
+            .result-list-img { width: 80px; height: 110px; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+<header th:replace="fragments/header :: header(activePage='search')"></header>
+
+<!-- ==================== PAGE HEADER ==================== -->
+<section class="pt-20 lg:pt-24 pb-6 bg-gradient-to-br from-amber-50 via-white to-emerald-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+                <h1 class="text-2xl lg:text-3xl font-bold text-slate-800">Discover Novels</h1>
+                <p class="text-sm text-slate-500 mt-1">Find your next favorite story</p>
+            </div>
+            <button id="filterToggleBtn" onclick="toggleFilterPanel()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-700 hover:border-amber-400 hover:text-amber-700 hover:bg-amber-50 transition-all shadow-sm lg:hidden">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
+                Filters
+                <span class="w-2 h-2 rounded-full bg-amber-500" id="filterActiveDot"></span>
+            </button>
+        </div>
+    </div>
+</section>
+
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+    <div class="flex flex-col lg:flex-row gap-6 lg:gap-8">
+
+        <!-- ==================== FILTER SIDEBAR ==================== -->
+        <aside id="filterPanel" class="w-full lg:w-80 flex-shrink-0 filter-toggle lg:block hidden">
+            <div class="lg:sticky lg:top-24">
+                <form id="searchForm" method="GET" action="/search" class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <!-- Search Input -->
+                    <div class="p-5 pb-0">
+                        <div class="relative">
+                            <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            <input type="text" name="q" th:value="${q}" placeholder="Search title or author..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400/40 focus:border-amber-500 transition-all">
+                        </div>
+                    </div>
+
+                    <!-- Categories -->
+                    <div class="p-5 pb-2 border-b border-slate-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm font-semibold text-slate-700">Categories</h3>
+                            <button type="button" onclick="clearCategories()" class="text-[11px] font-medium text-slate-400 hover:text-amber-600 transition-colors">Clear</button>
+                        </div>
+                        <div class="flex flex-wrap gap-2" id="categoryChips">
+                            <button type="button" th:each="cat : ${allCategories}"
+                                    th:text="${cat}"
+                                    th:data-category="${cat}"
+                                    onclick="toggleCategory(this)"
+                                    class="chip px-3.5 py-1.5 text-xs font-medium rounded-full border transition-all"
+                                    th:classappend="${selectedCategories.contains(cat)} ? 'active' : ''">
+                            </button>
+                        </div>
+                        <div id="categoriesInputs"></div>
+                    </div>
+
+                    <!-- Story Status -->
+                    <div class="p-5 pb-2 border-b border-slate-100">
+                        <h3 class="text-sm font-semibold text-slate-700 mb-3">Story Status</h3>
+                        <div class="flex gap-2.5">
+                            <label class="flex-1">
+                                <input type="radio" name="status" value="all" class="status-radio" th:checked="${selectedStatus == 'all'}" onchange="this.form.submit()">
+                                <span class="status-label block text-center px-3 py-2 text-xs font-medium rounded-xl border transition-all">All</span>
+                            </label>
+                            <label class="flex-1">
+                                <input type="radio" name="status" value="Ongoing" class="status-radio" th:checked="${selectedStatus == 'Ongoing'}" onchange="this.form.submit()">
+                                <span class="status-label block text-center px-3 py-2 text-xs font-medium rounded-xl border transition-all">Ongoing</span>
+                            </label>
+                            <label class="flex-1">
+                                <input type="radio" name="status" value="Completed" class="status-radio" th:checked="${selectedStatus == 'Completed'}" onchange="this.form.submit()">
+                                <span class="status-label block text-center px-3 py-2 text-xs font-medium rounded-xl border transition-all">Completed</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Chapter Count -->
+                    <div class="p-5 pb-2 border-b border-slate-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm font-semibold text-slate-700">Chapters</h3>
+                            <span class="text-xs font-medium text-amber-600 bg-amber-50 px-2 py-0.5 rounded-lg" id="chapterDisplay" th:text="${minChapters + ' - ' + (maxChapters >= 5000 ? '5000+' : maxChapters)}"></span>
+                        </div>
+                        <div class="space-y-3">
+                            <div class="flex items-center gap-3">
+                                <span class="text-[11px] text-slate-400 w-8">Min</span>
+                                <input type="range" name="minChapters" min="0" max="5000" step="100" th:value="${minChapters}"
+                                       oninput="document.getElementById('chapterDisplay').textContent = this.value + ' - ' + (document.getElementById('maxChapterRange').value >= 5000 ? '5000+' : document.getElementById('maxChapterRange').value)"
+                                       class="range-input w-full" id="minChapterRange">
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <span class="text-[11px] text-slate-400 w-8">Max</span>
+                                <input type="range" name="maxChapters" min="0" max="5000" step="100" th:value="${maxChapters}"
+                                       oninput="document.getElementById('chapterDisplay').textContent = (document.getElementById('minChapterRange').value) + ' - ' + (this.value >= 5000 ? '5000+' : this.value)"
+                                       class="range-input w-full" id="maxChapterRange">
+                            </div>
+                            <div class="flex justify-between text-[10px] text-slate-400 px-0.5">
+                                <span>0</span>
+                                <span>1000</span>
+                                <span>2000</span>
+                                <span>3000</span>
+                                <span>4000</span>
+                                <span>5000+</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- View Count -->
+                    <div class="p-5 pb-2 border-b border-slate-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm font-semibold text-slate-700">Views</h3>
+                            <span class="text-xs font-medium text-amber-600 bg-amber-50 px-2 py-0.5 rounded-lg" id="viewDisplay" th:text="${#numbers.formatDecimal(minViews, 0, 'COMMA', 0, 'POINT') + ' - ' + #numbers.formatDecimal(maxViews, 0, 'COMMA', 0, 'POINT')}"></span>
+                        </div>
+                        <div class="space-y-3">
+                            <div class="flex items-center gap-3">
+                                <span class="text-[11px] text-slate-400 w-8">Min</span>
+                                <input type="range" name="minViews" min="0" max="10000000" step="500000" th:value="${minViews}"
+                                       oninput="document.getElementById('viewDisplay').textContent = formatNumber(this.value) + ' - ' + formatNumber(document.getElementById('maxViewRange').value)"
+                                       class="range-input w-full" id="minViewRange">
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <span class="text-[11px] text-slate-400 w-8">Max</span>
+                                <input type="range" name="maxViews" min="0" max="10000000" step="500000" th:value="${maxViews}"
+                                       oninput="document.getElementById('viewDisplay').textContent = formatNumber(document.getElementById('minViewRange').value) + ' - ' + formatNumber(this.value)"
+                                       class="range-input w-full" id="maxViewRange">
+                            </div>
+                            <div class="flex justify-between text-[10px] text-slate-400 px-0.5">
+                                <span>0</span>
+                                <span>2.5M</span>
+                                <span>5M</span>
+                                <span>7.5M</span>
+                                <span>10M+</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sort & Actions -->
+                    <div class="p-5">
+                        <div class="mb-4">
+                            <h3 class="text-sm font-semibold text-slate-700 mb-2.5">Sort By</h3>
+                            <select name="sort" onchange="this.form.submit()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400/40 focus:border-amber-500 appearance-none cursor-pointer">
+                                <option value="latest" th:selected="${sort == 'latest'}">Latest Updates</option>
+                                <option value="views" th:selected="${sort == 'views'}">Most Views</option>
+                                <option value="rating" th:selected="${sort == 'rating'}">Highest Rated</option>
+                                <option value="title" th:selected="${sort == 'title'}">Title A-Z</option>
+                            </select>
+                        </div>
+                        <div class="flex gap-2.5">
+                            <a href="/search" class="flex-1 text-center px-4 py-2.5 text-sm font-medium text-slate-600 border border-slate-200 rounded-xl hover:bg-slate-50 transition-all">Reset</a>
+                            <button type="submit" class="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 rounded-xl shadow-sm hover:shadow-md transition-all">
+                                Apply
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </aside>
+
+        <!-- ==================== RESULTS COLUMN ==================== -->
+        <div class="flex-1 min-w-0">
+
+            <!-- Results Header -->
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-1.5 h-7 bg-gradient-to-b from-amber-400 to-emerald-500 rounded-full"></div>
+                    <h2 class="text-lg font-bold text-slate-800">
+                        Results
+                        <span class="text-sm font-normal text-slate-400 ml-1.5" th:text="'(' + ${totalItems} + ' found)'"></span>
+                    </h2>
+                </div>
+                <div class="flex items-center gap-1.5 text-xs text-slate-400">
+                    <span>Page</span>
+                    <span class="font-semibold text-slate-700" th:text="${currentPage}"></span>
+                    <span>/</span>
+                    <span th:text="${totalPages}"></span>
+                </div>
+            </div>
+
+            <!-- Active Filters Bar -->
+            <div th:if="${!#lists.isEmpty(selectedCategories) or selectedStatus != 'all' or q != ''}" class="flex flex-wrap items-center gap-2 mb-5 p-3 bg-white rounded-xl border border-slate-100 shadow-sm">
+                <span class="text-xs font-medium text-slate-500">Active filters:</span>
+                <span th:if="${q != ''}" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-amber-50 text-amber-700 rounded-lg border border-amber-200">
+                    Search: <span class="font-semibold" th:text="'&quot;' + ${q} + '&quot;'"></span>
+                </span>
+                <span th:each="cat : ${selectedCategories}" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-emerald-50 text-emerald-700 rounded-lg border border-emerald-200" th:text="${cat}"></span>
+                <span th:if="${selectedStatus != 'all'}" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-sky-50 text-sky-700 rounded-lg border border-sky-200" th:text="${selectedStatus}"></span>
+                <a href="/search" class="ml-auto text-xs font-medium text-slate-400 hover:text-red-500 transition-colors">Clear all</a>
+            </div>
+
+            <!-- Desktop Grid (4-column) -->
+            <div th:if="${!#lists.isEmpty(novels)}" class="hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                <div th:each="novel : ${novels}" class="card-hover bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden group">
+                    <a th:href="@{/novel/{id}(id=${novel.id})}" class="block aspect-[3/4] overflow-hidden bg-slate-100 relative">
+                         <img th:src="@{'/images/' + ${novel.coverUrl}}" th:alt="${novel.title}" class="w-full h-full object-cover" loading="lazy">
+                        <div class="absolute top-2 left-2 flex flex-wrap gap-1.5">
+                            <span th:text="${novel.category}" class="px-2.5 py-0.5 text-[10px] font-semibold bg-amber-600/90 text-white rounded-md backdrop-blur-sm"></span>
+                            <span th:if="${novel.status == 'Ongoing'}" class="px-2.5 py-0.5 text-[10px] font-semibold bg-emerald-600/90 text-white rounded-md backdrop-blur-sm">Ongoing</span>
+                            <span th:if="${novel.status == 'Completed'}" class="px-2.5 py-0.5 text-[10px] font-semibold bg-sky-600/90 text-white rounded-md backdrop-blur-sm">Completed</span>
+                        </div>
+                        <div class="absolute top-2 right-2">
+                            <span class="flex items-center gap-0.5 px-2 py-0.5 text-[10px] font-semibold bg-black/40 text-amber-300 rounded-md backdrop-blur-sm">
+                                &#9733; <span th:text="${novel.rating}"></span>
+                            </span>
+                        </div>
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
+                            <span class="w-full text-center text-xs font-semibold text-white bg-amber-500/90 backdrop-blur-md rounded-lg py-2 hover:bg-amber-600 transition-all shadow-lg">Read Now</span>
+                        </div>
+                    </a>
+                    <div class="p-3.5">
+                        <a th:href="@{/novel/{id}(id=${novel.id})}" class="text-sm font-semibold text-slate-800 leading-snug line-clamp-1 group-hover:text-amber-600 transition-colors" th:text="${novel.title}"></a>
+                        <p class="text-xs text-slate-500 mt-0.5 truncate" th:text="${novel.author}"></p>
+                        <div class="flex flex-wrap gap-1 mt-2">
+                            <span th:each="tag : ${novel.tags}" th:text="${tag}" class="px-2 py-0.5 text-[10px] font-medium bg-slate-100 text-slate-500 rounded-md"></span>
+                        </div>
+                        <div class="flex items-center justify-between mt-2.5 pt-2.5 border-t border-slate-100">
+                            <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                                <span th:text="${novel.latestChapter}"></span>
+                            </div>
+                            <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                <span th:text="${#numbers.formatDecimal(novel.viewCount, 0, 'COMMA', 0, 'POINT')}"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mobile List View -->
+            <div th:if="${!#lists.isEmpty(novels)}" class="sm:hidden space-y-3">
+                <div th:each="novel : ${novels}" class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden flex gap-4 p-3.5">
+                    <div class="w-[88px] h-[118px] flex-shrink-0 rounded-lg overflow-hidden bg-slate-100 shadow-sm">
+                         <img th:src="@{'/images/' + ${novel.coverUrl}}" th:alt="${novel.title}" class="w-full h-full object-cover">
+                    </div>
+                    <div class="flex-1 min-w-0 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <a th:href="@{/novel/{id}(id=${novel.id})}" class="text-sm font-semibold text-slate-800 leading-snug line-clamp-2 flex-1 hover:text-amber-600 transition-colors" th:text="${novel.title}"></a>
+                                <span class="flex items-center gap-0.5 text-xs text-amber-500 flex-shrink-0">&#9733; <span th:text="${novel.rating}"></span></span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-0.5" th:text="${novel.author}"></p>
+                            <div class="flex flex-wrap gap-1.5 mt-1.5">
+                                <span th:text="${novel.category}" class="px-2 py-0.5 text-[10px] font-medium bg-amber-100 text-amber-700 rounded-md"></span>
+                                <span th:if="${novel.status == 'Ongoing'}" class="px-2 py-0.5 text-[10px] font-medium bg-emerald-100 text-emerald-700 rounded-md">Ongoing</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between mt-2 pt-2 border-t border-slate-100">
+                            <div class="flex items-center gap-3 text-[11px] text-slate-400">
+                                <span class="flex items-center gap-1">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                                    <span th:text="${novel.latestChapter}"></span>
+                                </span>
+                                <span class="flex items-center gap-1">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                    <span th:text="${#numbers.formatDecimal(novel.viewCount, 0, 'COMMA', 0, 'POINT')}"></span>
+                                </span>
+                            </div>
+                            <a th:href="@{/novel/{id}(id=${novel.id})}" class="text-xs font-medium text-amber-600 hover:text-amber-700">Read</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div th:if="${#lists.isEmpty(novels)}" class="text-center py-16 bg-white rounded-2xl border border-slate-100 shadow-sm">
+                <div class="w-20 h-20 mx-auto mb-5 bg-slate-100 rounded-full flex items-center justify-center">
+                    <svg class="w-10 h-10 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                </div>
+                <h3 class="text-lg font-semibold text-slate-600 mb-1">No novels found</h3>
+                <p class="text-sm text-slate-400 mb-5">Try adjusting your filters or search query</p>
+                <a href="/search" class="inline-flex px-5 py-2.5 text-sm font-medium text-white bg-gradient-to-r from-amber-500 to-amber-600 rounded-xl hover:shadow-md transition-all">Reset Filters</a>
+            </div>
+
+            <!-- ==================== PAGINATION ==================== -->
+            <div th:if="${totalPages > 1}" class="flex items-center justify-center gap-2 mt-8 lg:mt-10">
+                <a th:href="@{/search(q=${q}, categories=${selectedCategories}, status=${selectedStatus}, minChapters=${minChapters}, maxChapters=${maxChapters}, minViews=${minViews}, maxViews=${maxViews}, sort=${sort}, page=1)}"
+                   class="pagination-btn" th:classappend="${currentPage == 1} ? 'opacity-30 pointer-events-none' : ''">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 12H5m0 0l7-7m-7 7l7 7"/></svg>
+                </a>
+                <a th:href="@{/search(q=${q}, categories=${selectedCategories}, status=${selectedStatus}, minChapters=${minChapters}, maxChapters=${maxChapters}, minViews=${minViews}, maxViews=${maxViews}, sort=${sort}, page=${currentPage - 1})}"
+                   class="pagination-btn" th:classappend="${currentPage == 1} ? 'opacity-30 pointer-events-none' : ''">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                </a>
+
+                <span th:if="${pageRange[0] > 1}" class="pagination-btn !border-none !bg-transparent !shadow-none text-slate-400">...</span>
+
+                <a th:each="p : ${pageRange}"
+                   th:href="@{/search(q=${q}, categories=${selectedCategories}, status=${selectedStatus}, minChapters=${minChapters}, maxChapters=${maxChapters}, minViews=${minViews}, maxViews=${maxViews}, sort=${sort}, page=${p})}"
+                   class="pagination-btn"
+                   th:text="${p}"
+                   th:classappend="${p == currentPage} ? 'active' : ''">
+                </a>
+
+                <span th:if="${pageRange[pageRange.size() - 1] < totalPages}" class="pagination-btn !border-none !bg-transparent !shadow-none text-slate-400">...</span>
+
+                <a th:href="@{/search(q=${q}, categories=${selectedCategories}, status=${selectedStatus}, minChapters=${minChapters}, maxChapters=${maxChapters}, minViews=${minViews}, maxViews=${maxViews}, sort=${sort}, page=${currentPage + 1})}"
+                   class="pagination-btn" th:classappend="${currentPage == totalPages} ? 'opacity-30 pointer-events-none' : ''">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                </a>
+                <a th:href="@{/search(q=${q}, categories=${selectedCategories}, status=${selectedStatus}, minChapters=${minChapters}, maxChapters=${maxChapters}, minViews=${minViews}, maxViews=${maxViews}, sort=${sort}, page=${totalPages})}"
+                   class="pagination-btn" th:classappend="${currentPage == totalPages} ? 'opacity-30 pointer-events-none' : ''">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m0 0l-7-7m7 7l-7 7"/></svg>
+                </a>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- ==================== FOOTER ==================== -->
+<footer class="bg-slate-900 text-slate-400 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-8 lg:gap-12">
+            <div class="col-span-2 md:col-span-1">
+                <div class="flex items-center gap-2.5 mb-4">
+                    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-500 to-accent-500 flex items-center justify-center shadow-md">
+                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    </div>
+                    <span class="text-lg font-bold text-white">NovelVerse</span>
+                </div>
+                <p class="text-sm leading-relaxed text-slate-500">The ultimate platform for web novel enthusiasts.</p>
+            </div>
+            <div>
+                <h4 class="text-white font-semibold text-sm mb-4">Browse</h4>
+                <ul class="space-y-2.5">
+                    <li><a href="#" class="text-sm hover:text-white transition-colors">Popular Novels</a></li>
+                    <li><a href="#" class="text-sm hover:text-white transition-colors">New Releases</a></li>
+                    <li><a href="#" class="text-sm hover:text-white transition-colors">Completed Series</a></li>
+                    <li><a href="#" class="text-sm hover:text-white transition-colors">Categories</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-white font-semibold text-sm mb-4">Community</h4>
+                <ul class="space-y-2.5">
+                    <li><a href="#" class="text-sm hover:text-white transition-colors">Forums</a></li>
+                    <li><a href="#" class="text-sm hover:text-white transition-colors">Discord</a></li>
+                    <li><a href="#" class="text-sm hover:text-white transition-colors">Writing Contest</a></li>
+                    <li><a href="#" class="text-sm hover:text-white transition-colors">Help Center</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-white font-semibold text-sm mb-4">Support</h4>
+                <ul class="space-y-2.5">
+                    <li><a href="#" class="text-sm hover:text-white transition-colors">Contact Us</a></li>
+                    <li><a href="#" class="text-sm hover:text-white transition-colors">Privacy Policy</a></li>
+                    <li><a href="#" class="text-sm hover:text-white transition-colors">Terms of Service</a></li>
+                    <li><a href="#" class="text-sm hover:text-white transition-colors">DMCA</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="mt-10 pt-8 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p class="text-xs text-slate-600">&copy; 2026 NovelVerse. All rights reserved.</p>
+            <div class="flex items-center gap-4">
+                <a href="#" class="text-slate-500 hover:text-white transition-colors">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M24 4.557c-.883.392-1.832.656-2.828.775 1.017-.609 1.798-1.574 2.165-2.724-.951.564-2.005.974-3.127 1.195-.897-.957-2.178-1.555-3.594-1.555-3.179 0-5.515 2.966-4.797 6.045-4.091-.205-7.719-2.165-10.148-5.144-1.29 2.213-.669 5.108 1.523 6.574-.806-.026-1.566-.247-2.229-.616-.054 2.281 1.581 4.415 3.949 4.89-.693.188-1.452.232-2.224.084.626 1.956 2.444 3.379 4.6 3.419-2.07 1.623-4.678 2.348-7.29 2.04 2.179 1.397 4.768 2.212 7.548 2.212 9.142 0 14.307-7.721 13.995-14.646.962-.695 1.797-1.562 2.457-2.549z"/></svg>
+                </a>
+                <a href="#" class="text-slate-500 hover:text-white transition-colors">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+                </a>
+                <a href="#" class="text-slate-500 hover:text-white transition-colors">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M9 8h-3v4h3v12h5v-12h3.642l.358-4h-4v-1.667c0-.955.192-1.333 1.115-1.333h2.885v-5h-3.808c-3.596 0-5.192 1.583-5.192 4.615v3.385z"/></svg>
+                </a>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<!-- ==================== JAVASCRIPT ==================== -->
+<script>
+    // ---- Category Chips ----
+    function getSelectedCategories() {
+        const active = document.querySelectorAll('#categoryChips .chip.active');
+        return Array.from(active).map(el => el.dataset.category);
+    }
+
+    function toggleCategory(el) {
+        el.classList.toggle('active');
+        syncCategoryInputs();
+        document.getElementById('searchForm').submit();
+    }
+
+    function clearCategories() {
+        document.querySelectorAll('#categoryChips .chip').forEach(c => c.classList.remove('active'));
+        syncCategoryInputs();
+        document.getElementById('searchForm').submit();
+    }
+
+    function syncCategoryInputs() {
+        const container = document.getElementById('categoriesInputs');
+        container.innerHTML = '';
+        getSelectedCategories().forEach(cat => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'categories';
+            input.value = cat;
+            container.appendChild(input);
+        });
+    }
+
+    syncCategoryInputs();
+
+    // ---- Filter Panel Toggle (Mobile) ----
+    function toggleFilterPanel() {
+        const panel = document.getElementById('filterPanel');
+        const btn = document.getElementById('filterToggleBtn');
+        panel.classList.toggle('hidden');
+        const isHidden = panel.classList.contains('hidden');
+        btn.innerHTML = isHidden
+            ? '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg> Filters <span class="w-2 h-2 rounded-full bg-amber-500" id="filterActiveDot"></span>'
+            : 'Hide Filters';
+    }
+
+    // ---- Number Formatter ----
+    function formatNumber(n) {
+        n = parseInt(n);
+        if (n >= 10000000) return '10M+';
+        if (n >= 1000000) return (n / 1000000).toFixed(1).replace('.0', '') + 'M';
+        if (n >= 1000) return (n / 1000).toFixed(1).replace('.0', '') + 'K';
+        return n.toString();
+    }
+
+    // ---- Auto-submit ranges on mouseup/touch end ----
+    document.querySelectorAll('.range-input').forEach(el => {
+        el.addEventListener('mouseup', () => document.getElementById('searchForm').submit());
+        el.addEventListener('touchend', () => document.getElementById('searchForm').submit());
+    });
+</script>
+</body>
+</html>

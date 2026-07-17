@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NovelVerse - Read Premium Web Novels</title>
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {50: '#eef2ff',100: '#e0e7ff',200: '#c7d2fe',300: '#a5b4fc',400: '#818cf8',500: '#6366f1',600: '#4f46e5',700: '#4338ca',800: '#3730a3',900: '#312e81',950: '#1e1b4b'},
+                        accent: {50: '#f5f3ff',100: '#ede9fe',200: '#ddd6fe',300: '#c4b5fd',400: '#a78bfa',500: '#8b5cf6',600: '#7c3aed',700: '#6d28d9',800: '#5b21b6',900: '#4c1d95',950: '#2e1065'},
+                    },
+                    fontFamily: {sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']},
+                    animation: { 'fade-in': 'fadeIn 0.6s ease-out', 'slide-up': 'slideUp 0.5s ease-out', 'slide-down': 'slideDown 0.3s ease-out', 'zoom-in': 'zoomIn 0.3s ease-out' },
+                    keyframes: {
+                        fadeIn: { '0%': { opacity: '0' }, '100%': { opacity: '1' } },
+                        slideUp: { '0%': { opacity: '0', transform: 'translateY(20px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } },
+                        slideDown: { '0%': { opacity: '0', transform: 'translateY(-10px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } },
+                        zoomIn: { '0%': { opacity: '0', transform: 'scale(0.95)' }, '100%': { opacity: '1', transform: 'scale(1)' } }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a5b4fc; }
+        .card-hover { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .card-hover:hover { transform: translateY(-4px); box-shadow: 0 20px 40px -12px rgba(79, 70, 229, 0.15); }
+        .card-hover:hover img { transform: scale(1.08); }
+        .card-hover img { transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        .hero-gradient { background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #3730a3 100%); }
+        .gold-gradient { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .silver-gradient { background: linear-gradient(135deg, #94a3b8, #64748b); }
+        .bronze-gradient { background: linear-gradient(135deg, #d97706, #92400e); }
+        .rank-badge { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; font-size: 12px; font-weight: 700; color: white; flex-shrink: 0; }
+        .star-rating { color: #f59e0b; letter-spacing: 1px; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .carousel-btn { position: absolute; top: 50%; transform: translateY(-50%); z-index: 10; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,0.15); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.2); color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s; }
+        .carousel-btn:hover { background: rgba(255,255,255,0.3); transform: translateY(-50%) scale(1.1); }
+        /* Novel-list carousel */
+        .nv-carousel-outer { position: relative; width: 100%; padding-left: 3rem; padding-right: 3rem; }
+        .nv-carousel-viewport { width: 100%; overflow: hidden; position: relative; }
+        .nv-carousel-track { display: flex; gap: 1.25rem; transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1); will-change: transform; }
+        .nv-carousel-track.no-transition { transition: none !important; }
+        .nv-card { flex: 0 0 calc((100% - 3 * 1.25rem) / 4); min-width: 0; }
+        @media (max-width: 1024px) { .nv-card { flex: 0 0 calc((100% - 2 * 1.25rem) / 3); } }
+        @media (max-width: 640px)  { .nv-card { flex: 0 0 calc((100% - 1 * 1.25rem) / 2); } }
+        .nv-nav-btn { position: absolute; top: 50%; transform: translateY(-50%); z-index: 10; width: 40px; height: 40px; border-radius: 50%; background: #fff; box-shadow: 0 4px 14px rgba(0,0,0,0.12); border: 1px solid #e2e8f0; color: #475569; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.25s; }
+        .nv-nav-btn:hover { box-shadow: 0 6px 20px rgba(79,70,229,0.2); border-color: #a5b4fc; color: #4f46e5; transform: translateY(-50%) scale(1.08); }
+        .nv-nav-btn.left  { left: 0; }
+        .nv-nav-btn.right { right: 0; }
+        .tab-btn { padding: 8px 20px; border-radius: 9999px; font-size: 14px; font-weight: 500; transition: all 0.3s; cursor: pointer; border: none; }
+        .tab-btn.active { background: #4f46e5; color: white; box-shadow: 0 4px 12px rgba(79,70,229,0.3); }
+        .tab-btn:not(.active) { background: transparent; color: #64748b; }
+        .tab-btn:not(.active):hover { background: #eef2ff; color: #4f46e5; }
+        @media (max-width: 768px) {
+            .hero-gradient { min-height: 380px; }
+            .carousel-btn { width: 36px; height: 36px; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+<header th:replace="~{fragments/header :: header(activePage='home')}"></header>
+
+<!-- ==================== HERO CAROUSEL ==================== -->
+<section class="hero-gradient relative pt-16 lg:pt-18">
+    <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4wMyI+PGNpcmNsZSBjeD0iMzAiIGN5PSIzMCIgcj0iMiIvPjwvZz48L2c+PC9zdmc+')] opacity-40"></div>
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+        <div class="relative w-full overflow-hidden rounded-2xl lg:rounded-3xl" id="carousel">
+            <div class="flex w-full transition-transform duration-500 ease-in-out" id="carouselTrack">
+                <div th:each="novel, iter : ${featuredNovels}" class="w-full flex-shrink-0">
+                    <div class="flex flex-col md:flex-row items-center gap-6 md:gap-10 p-6 sm:p-8 lg:p-12">
+                        <div class="w-32 sm:w-40 lg:w-52 flex-shrink-0 animate-fade-in ml-[60px]" style="animation-delay: 0.1s">
+                            <div class="aspect-[3/4] rounded-xl lg:rounded-2xl overflow-hidden shadow-2xl ring-1 ring-white/10 relative">
+                                <!-- Premium gradient fallback for placeholder covers -->
+                                <div class="absolute inset-0 bg-gradient-to-br from-indigo-600 via-purple-700 to-slate-900 flex items-center justify-center p-3">
+                                    <div class="absolute inset-0 bg-black/30"></div>
+                                    <span class="relative z-10 text-white font-bold text-center uppercase tracking-widest text-xs leading-snug px-2" th:text="${novel.title}"></span>
+                                </div>
+                                <!-- Actual image shown only if it's not a placeholder -->
+                                 <img th:if="${novel.coverUrl != null and !novel.coverUrl.contains('placehold.co')}"
+                                      th:src="@{'/images/' + ${novel.coverUrl}}" th:alt="${novel.title}"
+                                      class="absolute inset-0 w-full h-full object-cover z-10"
+                                      onerror="this.style.display='none'">
+                            </div>
+                        </div>
+                        <div class="flex-1 text-center md:text-left animate-fade-in" style="animation-delay: 0.3s">
+                            <div class="flex flex-wrap justify-center md:justify-start gap-2 mb-3">
+                                <span th:each="tag : ${novel.tags}" th:text="${tag}" class="px-2.5 py-0.5 text-xs font-medium bg-white/10 text-white/80 rounded-full backdrop-blur-sm border border-white/10"></span>
+                                <span class="px-2.5 py-0.5 text-xs font-medium bg-emerald-500/20 text-emerald-300 rounded-full backdrop-blur-sm border border-emerald-500/20" th:text="${novel.status}"></span>
+                            </div>
+                            <h1 class="text-2xl sm:text-3xl lg:text-5xl font-bold text-white leading-tight mb-2" th:text="${novel.title}"></h1>
+                            <p class="text-sm lg:text-base text-indigo-200/80 mb-1" th:text="${'by ' + novel.author}"></p>
+                            <p class="text-sm text-white/60 max-w-xl hidden sm:block mb-4 leading-relaxed" th:text="${novel.description}"></p>
+                            <div class="flex items-center justify-center md:justify-start gap-4 flex-wrap">
+                                <span class="text-amber-400 text-sm font-medium">&#9733; <span th:text="${novel.rating}"></span></span>
+                                <span class="text-white/40 text-sm">|</span>
+                                <span class="text-white/60 text-sm" th:text="${novel.latestChapter}"></span>
+                            </div>
+                            <div class="flex flex-wrap items-center justify-center md:justify-start gap-3 mt-6">
+                                <a th:href="@{/novel/{id}(id=${novel.id})}" class="inline-flex items-center gap-2 px-6 py-3 bg-white text-brand-700 font-semibold rounded-xl hover:bg-indigo-50 shadow-lg hover:shadow-xl transition-all">
+                                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.75 3.5a.75.75 0 00-.75.75v11.5c0 .414.336.75.75.75h.5a.75.75 0 00.75-.75V4.25a.75.75 0 00-.75-.75h-.5zm5 0a.75.75 0 00-.75.75v11.5c0 .414.336.75.75.75h.5a.75.75 0 00.75-.75V4.25a.75.75 0 00-.75-.75h-.5z"/></svg>
+                                    Read Now
+                                </a>
+                                <button th:attr="data-novel-id=${novel.id}" onclick="toggleBookmarkBanner(this)"
+                                        class="btn-add-library inline-flex items-center gap-2 px-6 py-3 text-white/90 border border-white/20 rounded-xl hover:bg-white/10 transition-all">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                                    <span>Add to Library</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="prevSlide()" class="carousel-btn left-3 sm:left-5" aria-label="Previous">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <button onclick="nextSlide()" class="carousel-btn right-3 sm:right-5" aria-label="Next">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+            </button>
+
+            <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-10">
+                <button th:each="novel, iter : ${featuredNovels}" th:data-index="${iter.index}" onclick="goToSlide(this.dataset.index)" class="w-2.5 h-2.5 rounded-full bg-white/40 hover:bg-white/70 transition-all" th:classappend="${iter.first} ? 'w-8 bg-white' : ''" id="dot" th:id="'dot-' + ${iter.index}"></button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== MAIN CONTENT ==================== -->
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+    <div class="flex flex-col lg:flex-row gap-8">
+
+        <!-- ===== LEFT COLUMN (75%) ===== -->
+        <div class="w-full lg:w-3/4 space-y-10">
+
+            <!-- New Updates -->
+            <section>
+                <div class="flex items-center justify-between mb-6">
+                    <div class="flex items-center gap-3">
+                        <div class="w-1 h-7 bg-gradient-to-b from-brand-500 to-accent-500 rounded-full"></div>
+                        <h2 class="text-xl lg:text-2xl font-bold text-slate-800">New Updates</h2>
+                    </div>
+                    <a href="#" class="text-sm font-medium text-brand-600 hover:text-brand-700 transition-colors flex items-center gap-1">
+                        View All
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    </a>
+                </div>
+
+                <!-- Outer wrapper: horizontal padding reserves space for the nav buttons -->
+                <div class="nv-carousel-outer" id="newUpdatesCarouselOuter">
+                    <!-- Left arrow sits in the left padding zone -->
+                    <button class="nv-nav-btn left" id="newUpdatesPrev" aria-label="Previous">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
+                    </button>
+                    <!-- Right arrow sits in the right padding zone -->
+                    <button class="nv-nav-btn right" id="newUpdatesNext" aria-label="Next">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+
+                    <!-- Strict-clipping viewport: overflow-hidden keeps cards from leaking -->
+                    <div class="nv-carousel-viewport" id="newUpdatesViewport">
+                        <!-- Flex track: cards slide via translateX -->
+                        <div class="nv-carousel-track py-2" id="newUpdatesTrack">
+
+                            <div th:each="novel : ${newUpdates}" class="nv-card card-hover bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden group flex flex-col">
+                                <a th:href="@{/novel/{id}(id=${novel.id})}" class="block aspect-[3/4] overflow-hidden rounded-xl bg-slate-900 shadow-md relative group-hover:shadow-lg transition-all">
+                                    <div class="absolute inset-0 bg-gradient-to-br from-brand-600 to-slate-900 flex items-center justify-center p-4">
+                                        <div class="absolute inset-0 bg-black/40"></div>
+                                        <span class="relative z-10 text-white font-semibold text-center uppercase tracking-wider px-3 text-sm md:text-base leading-snug" th:text="${novel.title}"></span>
+                                    </div>
+                                     <img th:if="${novel.coverUrl != null and !novel.coverUrl.contains('placehold.co')}"
+                                          th:src="@{'/images/' + ${novel.coverUrl}}" th:alt="${novel.title}"
+                                          class="absolute inset-0 w-full h-full object-cover z-20 transition-transform duration-300 group-hover:scale-105"
+                                          loading="lazy" onerror="this.style.display='none'">
+                                     <div class="absolute top-2 left-2 z-30 flex flex-wrap gap-1.5">
+                                         <span th:text="${novel.category}" class="px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase bg-brand-600/90 text-white rounded-md backdrop-blur-sm shadow-sm"></span>
+                                    </div>
+                                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity z-30 flex items-end p-3">
+                                        <span class="w-full text-center text-xs font-semibold text-white bg-white/20 backdrop-blur-md rounded-lg py-2 border border-white/20 hover:bg-white/30 transition-all">Read Now</span>
+                                    </div>
+                                </a>
+                                <div class="p-3.5 flex flex-col flex-grow">
+                                    <a th:href="@{/novel/{id}(id=${novel.id})}"
+                                       class="line-clamp-2 min-h-[2.5rem] font-bold text-slate-800 text-sm md:text-base leading-snug group-hover:text-brand-600 transition-colors"
+                                       th:text="${novel.title}"></a>
+                                    <div class="mt-auto pt-2">
+                                        <p class="text-xs text-slate-500 font-medium tracking-wide truncate mb-1.5" th:text="${novel.author}"></p>
+                                        <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                                            <div class="flex items-center gap-1.5 text-xs text-slate-500 font-medium tracking-wide">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                                <span th:text="${novel.status}"></span>
+                                            </div>
+                                            <div class="flex items-center gap-1.5 text-xs text-slate-500 font-medium tracking-wide">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                                <span th:text="${#numbers.formatDecimal(novel.viewCount, 0, 'COMMA', 0, 'POINT')}"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div><!-- /track -->
+                    </div><!-- /viewport -->
+                </div><!-- /outer -->
+            </section>
+
+            <!-- Most View -->
+            <section>
+                <div class="flex items-center justify-between mb-6">
+                    <div class="flex items-center gap-3">
+                        <div class="w-1 h-7 bg-gradient-to-b from-accent-500 to-brand-500 rounded-full"></div>
+                        <h2 class="text-xl lg:text-2xl font-bold text-slate-800">Most View</h2>
+                    </div>
+                    <a href="#" class="text-sm font-medium text-brand-600 hover:text-brand-700 transition-colors flex items-center gap-1">
+                        View All
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    </a>
+                </div>
+
+                <div class="nv-carousel-outer" id="mostViewCarouselOuter">
+                    <button class="nv-nav-btn left" id="mostViewPrev" aria-label="Previous">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
+                    </button>
+                    <button class="nv-nav-btn right" id="mostViewNext" aria-label="Next">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+
+                    <div class="nv-carousel-viewport" id="mostViewViewport">
+                        <div class="nv-carousel-track py-2" id="mostViewTrack">
+
+                            <div th:each="novel : ${mostView}" class="nv-card card-hover bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden group flex flex-col">
+                                <a th:href="@{/novel/{id}(id=${novel.id})}" class="block aspect-[3/4] overflow-hidden rounded-xl bg-slate-900 shadow-md relative group-hover:shadow-lg transition-all">
+                                    <div class="absolute inset-0 bg-gradient-to-br from-accent-600 to-slate-900 flex items-center justify-center p-4">
+                                        <div class="absolute inset-0 bg-black/40"></div>
+                                        <span class="relative z-10 text-white font-semibold text-center uppercase tracking-wider px-3 text-sm md:text-base leading-snug" th:text="${novel.title}"></span>
+                                    </div>
+                                     <img th:if="${novel.coverUrl != null and !novel.coverUrl.contains('placehold.co')}"
+                                          th:src="@{'/images/' + ${novel.coverUrl}}" th:alt="${novel.title}"
+                                          class="absolute inset-0 w-full h-full object-cover z-20 transition-transform duration-300 group-hover:scale-105"
+                                          loading="lazy" onerror="this.style.display='none'">
+                                     <div class="absolute top-2 left-2 z-30 flex flex-wrap gap-1.5">
+                                         <span th:text="${novel.category}" class="px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase bg-accent-600/90 text-white rounded-md backdrop-blur-sm shadow-sm"></span>
+                                    </div>
+                                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity z-30 flex items-end p-3">
+                                        <span class="w-full text-center text-xs font-semibold text-white bg-white/20 backdrop-blur-md rounded-lg py-2 border border-white/20 hover:bg-white/30 transition-all">Read Now</span>
+                                    </div>
+                                </a>
+                                <div class="p-3.5 flex flex-col flex-grow">
+                                    <a th:href="@{/novel/{id}(id=${novel.id})}"
+                                       class="line-clamp-2 min-h-[2.5rem] font-bold text-slate-800 text-sm md:text-base leading-snug group-hover:text-accent-600 transition-colors"
+                                       th:text="${novel.title}"></a>
+                                    <div class="mt-auto pt-2">
+                                        <p class="text-xs text-slate-500 font-medium tracking-wide truncate mb-1.5" th:text="${novel.author}"></p>
+                                        <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                                            <div class="flex items-center gap-1.5 text-xs text-slate-500 font-medium tracking-wide">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                                <span th:text="${novel.status}"></span>
+                                            </div>
+                                            <div class="flex items-center gap-1.5 text-xs text-slate-500 font-medium tracking-wide">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                                <span th:text="${#numbers.formatDecimal(novel.viewCount, 0, 'COMMA', 0, 'POINT')}"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div><!-- /track -->
+                    </div><!-- /viewport -->
+                </div><!-- /outer -->
+            </section>
+        </div>
+
+        <!-- ===== RIGHT COLUMN (25%) - LEADERBOARD ===== -->
+        <div class="w-full lg:w-1/4">
+            <div class="lg:sticky lg:top-24">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="p-5 pb-3 border-b border-slate-100">
+                        <div class="flex items-center gap-2.5 mb-4">
+                            <div class="w-1.5 h-6 bg-gradient-to-b from-amber-400 to-amber-600 rounded-full"></div>
+                            <h2 class="text-lg font-bold text-slate-800">Top Novels</h2>
+                        </div>
+                        <div class="flex gap-1.5" id="rankTabs">
+                            <button onclick="switchRankTab('daily', this)" class="tab-btn active flex-1 text-center text-xs !px-3 !py-2">Daily</button>
+                            <button onclick="switchRankTab('weekly', this)" class="tab-btn flex-1 text-center text-xs !px-3 !py-2">Weekly</button>
+                            <button onclick="switchRankTab('monthly', this)" class="tab-btn flex-1 text-center text-xs !px-3 !py-2">Monthly</button>
+                        </div>
+                    </div>
+
+                    <div class="p-5">
+                        <!-- Daily Rank -->
+                        <div id="rankDaily" class="rank-content space-y-3">
+                            <a th:each="item, iter : ${dailyRank}" th:href="@{'/novel/' + ${item.id}}" class="flex items-center gap-3 group cursor-pointer">
+                                <div th:if="${iter.index == 0}" class="rank-badge gold-gradient shadow-sm" th:text="${item.rank}">1</div>
+                                <div th:if="${iter.index == 1}" class="rank-badge silver-gradient shadow-sm" th:text="${item.rank}">2</div>
+                                <div th:if="${iter.index == 2}" class="rank-badge bronze-gradient shadow-sm" th:text="${item.rank}">3</div>
+                                <div th:if="${iter.index >= 3}" class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs font-semibold flex-shrink-0" th:text="${item.rank}"></div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm font-medium text-slate-800 truncate group-hover:text-brand-600 transition-colors" th:text="${item.title}"></p>
+                                    <p class="text-[11px] text-slate-500" th:text="${item.author}"></p>
+                                </div>
+                                <div class="text-right flex-shrink-0">
+                                    <p class="text-[11px] font-semibold text-amber-500" th:text="${#numbers.formatDecimal(item.rating, 0, 'COMMA', 1, 'POINT')}"></p>
+                                    <p class="text-[10px] text-slate-400" th:text="${#numbers.formatDecimal(item.views, 0, 'COMMA', 0, 'POINT')}"></p>
+                                </div>
+                            </a>
+                        </div>
+
+                        <!-- Weekly Rank -->
+                        <div id="rankWeekly" class="rank-content hidden space-y-3">
+                            <a th:each="item, iter : ${weeklyRank}" th:href="@{'/novel/' + ${item.id}}" class="flex items-center gap-3 group cursor-pointer">
+                                <div th:if="${iter.index == 0}" class="rank-badge gold-gradient shadow-sm" th:text="${item.rank}">1</div>
+                                <div th:if="${iter.index == 1}" class="rank-badge silver-gradient shadow-sm" th:text="${item.rank}">2</div>
+                                <div th:if="${iter.index == 2}" class="rank-badge bronze-gradient shadow-sm" th:text="${item.rank}">3</div>
+                                <div th:if="${iter.index >= 3}" class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs font-semibold flex-shrink-0" th:text="${item.rank}"></div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm font-medium text-slate-800 truncate group-hover:text-brand-600 transition-colors" th:text="${item.title}"></p>
+                                    <p class="text-[11px] text-slate-500" th:text="${item.author}"></p>
+                                </div>
+                                <div class="text-right flex-shrink-0">
+                                    <p class="text-[11px] font-semibold text-amber-500" th:text="${#numbers.formatDecimal(item.rating, 0, 'COMMA', 1, 'POINT')}"></p>
+                                    <p class="text-[10px] text-slate-400" th:text="${#numbers.formatDecimal(item.views, 0, 'COMMA', 0, 'POINT')}"></p>
+                                </div>
+                            </a>
+                        </div>
+
+                        <!-- Monthly Rank -->
+                        <div id="rankMonthly" class="rank-content hidden space-y-3">
+                            <a th:each="item, iter : ${monthlyRank}" th:href="@{'/novel/' + ${item.id}}" class="flex items-center gap-3 group cursor-pointer">
+                                <div th:if="${iter.index == 0}" class="rank-badge gold-gradient shadow-sm" th:text="${item.rank}">1</div>
+                                <div th:if="${iter.index == 1}" class="rank-badge silver-gradient shadow-sm" th:text="${item.rank}">2</div>
+                                <div th:if="${iter.index == 2}" class="rank-badge bronze-gradient shadow-sm" th:text="${item.rank}">3</div>
+                                <div th:if="${iter.index >= 3}" class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs font-semibold flex-shrink-0" th:text="${item.rank}"></div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm font-medium text-slate-800 truncate group-hover:text-brand-600 transition-colors" th:text="${item.title}"></p>
+                                    <p class="text-[11px] text-slate-500" th:text="${item.author}"></p>
+                                </div>
+                                <div class="text-right flex-shrink-0">
+                                    <p class="text-[11px] font-semibold text-amber-500" th:text="${#numbers.formatDecimal(item.rating, 0, 'COMMA', 1, 'POINT')}"></p>
+                                    <p class="text-[10px] text-slate-400" th:text="${#numbers.formatDecimal(item.views, 0, 'COMMA', 0, 'POINT')}"></p>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- ==================== FOOTER ==================== -->
+<footer class="bg-slate-900 text-slate-400 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-8 lg:gap-12">
+            <div class="col-span-2 md:col-span-1">
+                <div class="flex items-center gap-2.5 mb-4">
+                    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-500 to-accent-500 flex items-center justify-center shadow-md">
+                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    </div>
+                    <span class="text-lg font-bold text-white">NovelVerse</span>
+                </div>
+                <p class="text-sm leading-relaxed text-slate-500">The ultimate platform for web novel enthusiasts. Discover millions of stories from talented authors worldwide.</p>
+            </div>
+            <div>
+                <h4 class="text-white font-semibold text-sm mb-4">Browse</h4>
+                <ul class="space-y-2.5">
+                    <li><a href="#" class="text-sm hover:text-white transition-colors">Popular Novels</a></li>
+                    <li><a href="#" class="text-sm hover:text-white transition-colors">New Releases</a></li>
+                    <li><a href="#" class="text-sm hover:text-white transition-colors">Completed Series</a></li>
+                    <li><a href="#" class="text-sm hover:text-white transition-colors">Categories</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-white font-semibold text-sm mb-4">Community</h4>
+                <ul class="space-y-2.5">
+                    <li><a href="#" class="text-sm hover:text-white transition-colors">Forums</a></li>
+                    <li><a href="#" class="text-sm hover:text-white transition-colors">Discord</a></li>
+                    <li><a href="#" class="text-sm hover:text-white transition-colors">Writing Contest</a></li>
+                    <li><a href="#" class="text-sm hover:text-white transition-colors">Help Center</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-white font-semibold text-sm mb-4">Support</h4>
+                <ul class="space-y-2.5">
+                    <li><a href="#" class="text-sm hover:text-white transition-colors">Contact Us</a></li>
+                    <li><a href="#" class="text-sm hover:text-white transition-colors">Privacy Policy</a></li>
+                    <li><a href="#" class="text-sm hover:text-white transition-colors">Terms of Service</a></li>
+                    <li><a href="#" class="text-sm hover:text-white transition-colors">DMCA</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="mt-10 pt-8 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p class="text-xs text-slate-600">&copy; 2026 NovelVerse. All rights reserved.</p>
+            <div class="flex items-center gap-4">
+                <a href="#" class="text-slate-500 hover:text-white transition-colors">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M24 4.557c-.883.392-1.832.656-2.828.775 1.017-.609 1.798-1.574 2.165-2.724-.951.564-2.005.974-3.127 1.195-.897-.957-2.178-1.555-3.594-1.555-3.179 0-5.515 2.966-4.797 6.045-4.091-.205-7.719-2.165-10.148-5.144-1.29 2.213-.669 5.108 1.523 6.574-.806-.026-1.566-.247-2.229-.616-.054 2.281 1.581 4.415 3.949 4.89-.693.188-1.452.232-2.224.084.626 1.956 2.444 3.379 4.6 3.419-2.07 1.623-4.678 2.348-7.29 2.04 2.179 1.397 4.768 2.212 7.548 2.212 9.142 0 14.307-7.721 13.995-14.646.962-.695 1.797-1.562 2.457-2.549z"/></svg>
+                </a>
+                <a href="#" class="text-slate-500 hover:text-white transition-colors">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+                </a>
+                <a href="#" class="text-slate-500 hover:text-white transition-colors">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M9 8h-3v4h3v12h5v-12h3.642l.358-4h-4v-1.667c0-.955.192-1.333 1.115-1.333h2.885v-5h-3.808c-3.596 0-5.192 1.583-5.192 4.615v3.385z"/></svg>
+                </a>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<!-- ==================== JAVASCRIPT ==================== -->
+<script>
+    // ---- Carousel ----
+    let currentSlide = 0;
+    const track = document.getElementById('carouselTrack');
+    const totalSlides = track ? track.children.length : 0;
+    let autoSlideInterval;
+
+    function updateCarousel() {
+        if (!track) return;
+        track.style.transform = 'translateX(-' + (currentSlide * 100) + '%)';
+        document.querySelectorAll('#carousel [id^="dot-"]').forEach((dot, i) => {
+            dot.className = 'w-2.5 h-2.5 rounded-full transition-all cursor-pointer ' + (i === currentSlide ? 'w-8 bg-white' : 'bg-white/40 hover:bg-white/70');
+        });
+    }
+
+    function nextSlide() { if (!track) return; currentSlide = (currentSlide + 1) % totalSlides; updateCarousel(); resetAutoSlide(); }
+    function prevSlide() { if (!track) return; currentSlide = (currentSlide - 1 + totalSlides) % totalSlides; updateCarousel(); resetAutoSlide(); }
+    function goToSlide(index) { currentSlide = parseInt(index); updateCarousel(); resetAutoSlide(); }
+
+    function resetAutoSlide() {
+        clearInterval(autoSlideInterval);
+        autoSlideInterval = setInterval(nextSlide, 5000);
+    }
+
+    if (track) {
+        autoSlideInterval = setInterval(nextSlide, 5000);
+        document.addEventListener('DOMContentLoaded', updateCarousel);
+    }
+
+    // ---- Novel-list infinite carousels ----
+    /**
+     * Creates an infinite-loop, auto-playing carousel using cloned nodes.
+     * @param {string} trackId       - ID of the .nv-carousel-track element
+     * @param {string} prevBtnId     - ID of the previous button
+     * @param {string} nextBtnId     - ID of the next button
+     * @param {number} visibleCards  - How many cards are visible at once (desktop)
+     * @param {number} autoMs        - Auto-play interval in ms
+     */
+    function createNvCarousel(trackId, prevBtnId, nextBtnId, autoMs) {
+        const track    = document.getElementById(trackId);
+        const prevBtn  = document.getElementById(prevBtnId);
+        const nextBtn  = document.getElementById(nextBtnId);
+        if (!track || !prevBtn || !nextBtn) return;
+
+        const origCards = Array.from(track.children);
+        const total     = origCards.length;
+        if (total === 0) return;
+
+        // Clone all cards and append them at the end for seamless looping
+        origCards.forEach(card => track.appendChild(card.cloneNode(true)));
+
+        let currentIndex = 0;
+        let isTransitioning = false;
+        let autoTimer;
+
+        /** Return the pixel width of one card + gap */
+        function cardStep() {
+            const card = track.children[0];
+            const gap  = parseFloat(getComputedStyle(track).gap) || 20;
+            return card ? card.offsetWidth + gap : 200;
+        }
+
+        /** Apply translateX without triggering a CSS transition */
+        function jumpTo(index) {
+            track.classList.add('no-transition');
+            track.style.transform = `translateX(-${index * cardStep()}px)`;
+            // Force reflow so the class takes effect before removing it
+            track.offsetHeight;
+            track.classList.remove('no-transition');
+        }
+
+        /** Slide to a given index with CSS transition */
+        function slideTo(index, skipReset) {
+            if (isTransitioning) return;
+            isTransitioning = true;
+            currentIndex = index;
+            track.style.transform = `translateX(-${index * cardStep()}px)`;
+
+            if (!skipReset) resetAuto();
+
+            // After the animation, if we've slid into the cloned zone, teleport back
+            track.addEventListener('transitionend', function onEnd() {
+                track.removeEventListener('transitionend', onEnd);
+                if (currentIndex >= total) {
+                    currentIndex = currentIndex - total;
+                    jumpTo(currentIndex);
+                } else if (currentIndex < 0) {
+                    currentIndex = currentIndex + total;
+                    jumpTo(currentIndex);
+                }
+                isTransitioning = false;
+            });
+        }
+
+        function next(skipReset) { slideTo(currentIndex + 1, skipReset); }
+        function prev()          { slideTo(currentIndex - 1, false); }
+
+        function resetAuto() {
+            clearInterval(autoTimer);
+            autoTimer = setInterval(() => next(true), autoMs);
+        }
+
+        // Wire up buttons
+        nextBtn.addEventListener('click', next);
+        prevBtn.addEventListener('click', prev);
+
+        // Pause on hover to improve UX
+        track.closest('.nv-carousel-outer').addEventListener('mouseenter', () => clearInterval(autoTimer));
+        track.closest('.nv-carousel-outer').addEventListener('mouseleave', resetAuto);
+
+        // Recalculate positions on resize
+        window.addEventListener('resize', () => {
+            track.classList.add('no-transition');
+            track.style.transform = `translateX(-${currentIndex * cardStep()}px)`;
+            track.offsetHeight;
+            track.classList.remove('no-transition');
+        });
+
+        // Start
+        jumpTo(0);
+        resetAuto();
+    }
+
+    // Initialise both carousels (4-second auto-play)
+    createNvCarousel('newUpdatesTrack', 'newUpdatesPrev', 'newUpdatesNext', 4000);
+    createNvCarousel('mostViewTrack',   'mostViewPrev',   'mostViewNext',   4000);
+
+    // ---- Rank Tabs ----
+    function switchRankTab(tab, btn) {
+        document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.rank-content').forEach(c => c.classList.add('hidden'));
+        document.getElementById('rank' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.remove('hidden');
+    }
+
+    // ---- Add to Library (Banner) ----
+    function toggleBookmarkBanner(btn) {
+        var novelId = btn.dataset.novelId;
+        if (!novelId) return;
+
+        var csrfToken = document.querySelector('meta[name="_csrf"]') ? document.querySelector('meta[name="_csrf"]').content : null;
+        var csrfHeader = document.querySelector('meta[name="_csrf_header"]') ? document.querySelector('meta[name="_csrf_header"]').content : null;
+        var headers = { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' };
+        if (csrfToken && csrfHeader) headers[csrfHeader] = csrfToken;
+
+        fetch('/novel/' + novelId + '/bookmark', {
+            method: 'POST',
+            headers: headers
+        }).then(function(r) { return r.json(); })
+          .then(function(data) {
+            var span = btn.querySelector('span');
+            if (data.bookmarked) {
+                btn.classList.add('bg-white/20', 'border-white/40');
+                btn.classList.remove('bg-transparent');
+                span.textContent = 'Bookmarked';
+            } else {
+                btn.classList.remove('bg-white/20', 'border-white/40');
+                span.textContent = 'Add to Library';
+            }
+          }).catch(function() {});
+    }
+</script>
+</body>
+</html>

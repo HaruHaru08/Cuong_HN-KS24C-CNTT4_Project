@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${chapterTitle + ' - ' + novelTitle}">Domain of the Black Star - The Legendary Mechanic</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {50: '#eef2ff',100: '#e0e7ff',200: '#c7d2fe',300: '#a5b4fc',400: '#818cf8',500: '#6366f1',600: '#4f46e5',700: '#4338ca',800: '#3730a3',900: '#312e81',950: '#1e1b4b'},
+                    },
+                    fontFamily: {sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']},
+                }
+            }
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        /* ===== THEMES ===== */
+        .theme-daylight { background: #ffffff; color: #1e293b; }
+        .theme-daylight .reader-content { color: #334155; }
+        .theme-daylight .reader-content p { color: #334155; }
+
+        .theme-sepia { background: #fcf5eb; color: #433422; }
+        .theme-sepia .reader-content { color: #5c4a32; }
+        .theme-sepia .reader-content p { color: #5c4a32; }
+
+        .theme-night { background: #0f172a; color: #e2e8f0; }
+        .theme-night .reader-content { color: #cbd5e1; }
+        .theme-night .reader-content p { color: #cbd5e1; }
+        .theme-night .reader-toolbar { background: rgba(15, 23, 42, 0.92); border-color: #1e293b; }
+        .theme-night .reader-toolbar button { color: #94a3b8; }
+        .theme-night .reader-toolbar button:hover { background: #1e293b; color: #e2e8f0; }
+        .theme-night .reader-toolbar .theme-label { color: #64748b; }
+        .theme-night .reader-footer { background: rgba(15, 23, 42, 0.95); border-color: #1e293b; }
+        .theme-night .reader-footer button { color: #94a3b8; }
+        .theme-night .reader-footer button:hover { color: #e2e8f0; }
+        .theme-night .reader-footer .nav-btn { border-color: #334155; }
+        .theme-night .reader-footer .nav-btn:hover { border-color: #6366f1; background: rgba(99, 102, 241, 0.1); }
+        .theme-night .reader-title { color: #f1f5f9; }
+        .theme-night .reader-chapter-title { color: #e2e8f0; }
+        .theme-night .divider { border-color: #334155; }
+        .theme-night .progress-track { background: #1e293b; }
+        .theme-night .modal-content { background: #1e293b; color: #e2e8f0; }
+        .theme-night .modal-overlay { background: rgba(0, 0, 0, 0.7); }
+        .theme-night .modal-chapter { color: #94a3b8; }
+        .theme-night .modal-chapter:hover { background: #334155; }
+        .theme-night .modal-chapter.active { background: rgba(99, 102, 241, 0.15); color: #818cf8; }
+
+        .theme-sepia .reader-toolbar { background: rgba(252, 245, 235, 0.95); border-color: #e8ddd0; }
+        .theme-sepia .reader-footer { background: rgba(252, 245, 235, 0.95); border-color: #e8ddd0; }
+        .theme-sepia .reader-footer .nav-btn { border-color: #d4c9bc; color: #5c4a32; }
+        .theme-sepia .reader-footer .nav-btn:hover { border-color: #b8a694; }
+        .theme-sepia .reader-footer .nav-btn:hover:not(.nav-btn-disabled) { border-color: #a0856e; }
+        .theme-sepia .reader-title { color: #433422; }
+        .theme-sepia .reader-chapter-title { color: #5c4a32; }
+        .theme-sepia .divider { border-color: #e8ddd0; }
+        .theme-sepia .progress-track { background: #e8ddd0; }
+        .theme-sepia .modal-content { background: #fcf5eb; }
+        .theme-sepia .modal-overlay { background: rgba(0, 0, 0, 0.5); }
+        .theme-sepia .modal-chapter { color: #5c4a32; }
+        .theme-sepia .modal-chapter:hover { background: #f5ede2; }
+        .theme-sepia .modal-chapter.active { background: rgba(99, 102, 241, 0.1); color: #6366f1; }
+
+        .reader-content p { margin-bottom: 1.6em; text-align: justify; }
+        .reader-content p:last-child { margin-bottom: 0; }
+
+        .nav-btn { transition: all 0.2s ease; }
+        .nav-btn:hover:not(.nav-btn-disabled) { border-color: #6366f1; background: rgba(99, 102, 241, 0.06); }
+        .nav-btn-disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .toolbar-btn { transition: all 0.2s ease; }
+        .toolbar-btn:hover { background: #f1f5f9; }
+        .toolbar-btn.active { background: #eef2ff; color: #4f46e5; }
+
+        .progress-fill { transition: width 0.1s linear; }
+
+        .theme-dot { transition: all 0.2s ease; }
+        .theme-dot:hover { transform: scale(1.15); }
+        .theme-dot.active { box-shadow: 0 0 0 2px #6366f1, 0 0 0 4px white; }
+
+        .font-btn { transition: all 0.2s ease; }
+        .font-btn.active { background: #eef2ff; color: #4f46e5; border-color: #a5b4fc; }
+
+        .size-btn { transition: all 0.2s ease; }
+        .size-btn:hover { background: #f1f5f9; }
+
+        /* TOC Modal */
+        .modal-enter { animation: modalSlideUp 0.3s ease-out; }
+        @keyframes modalSlideUp { from { opacity: 0; transform: translateY(20px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        .modal-overlay { transition: opacity 0.3s ease; }
+
+        /* Smooth paragraph reveal */
+        .reader-content p { opacity: 0; animation: fadeInPara 0.5s ease forwards; }
+        .reader-content p:nth-child(1) { animation-delay: 0.05s; }
+        .reader-content p:nth-child(2) { animation-delay: 0.1s; }
+        .reader-content p:nth-child(3) { animation-delay: 0.15s; }
+        .reader-content p:nth-child(4) { animation-delay: 0.2s; }
+        .reader-content p:nth-child(5) { animation-delay: 0.25s; }
+        .reader-content p:nth-child(6) { animation-delay: 0.3s; }
+        .reader-content p:nth-child(7) { animation-delay: 0.35s; }
+        .reader-content p:nth-child(8) { animation-delay: 0.4s; }
+        .reader-content p:nth-child(9) { animation-delay: 0.45s; }
+        .reader-content p:nth-child(10) { animation-delay: 0.5s; }
+        .reader-content p:nth-child(11) { animation-delay: 0.55s; }
+        .reader-content p:nth-child(12) { animation-delay: 0.6s; }
+        @keyframes fadeInPara { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        .theme-night ::-webkit-scrollbar-thumb { background: #334155; }
+        .theme-sepia ::-webkit-scrollbar-thumb { background: #d4c9bc; }
+    </style>
+</head>
+<body class="antialiased theme-daylight flex flex-col min-h-screen"
+      th:attr="data-current-chapter-id=${currentChapterId},data-progress-url=@{/reader/progress},data-saved-progress=${savedProgress},data-novel-url=${novelDetailUrl},data-csrf-token=${_csrf.token},data-csrf-header=${_csrf.headerName}">
+
+    <!-- ===== TOP FLOATING TOOLBAR ===== -->
+    <header class="reader-toolbar fixed top-0 left-0 right-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200 transition-colors">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="flex items-center h-14 gap-2 sm:gap-4">
+
+                <!-- Novel Title + Chapter -->
+                <div class="flex items-center gap-2 min-w-0 flex-1">
+                    <a th:href="${novelDetailUrl}" class="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-all" title="Back to novel detail">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </a>
+                    <div class="hidden sm:block min-w-0">
+                        <p class="reader-title text-sm font-semibold text-slate-800 truncate leading-tight" th:text="${novelTitle}">The Legendary Mechanic</p>
+                        <p class="text-[11px] text-slate-400 truncate leading-tight">Chapter <span th:text="${chapterNumber}">1487</span></p>
+                    </div>
+                </div>
+
+                <!-- Divider -->
+                <div class="divider w-px h-6 bg-slate-200 hidden md:block"></div>
+
+                <!-- Font Size -->
+                <div class="flex items-center gap-1 flex-shrink-0">
+                    <button onclick="changeSize(-1)" class="size-btn w-7 h-7 flex items-center justify-center rounded-lg text-slate-500 text-xs font-bold" title="Decrease font size">A−</button>
+                    <span class="w-8 text-center text-xs font-medium text-slate-600" id="sizeLabel">16</span>
+                    <button onclick="changeSize(1)" class="size-btn w-7 h-7 flex items-center justify-center rounded-lg text-slate-500 text-base font-bold" title="Increase font size">A+</button>
+                </div>
+
+                <!-- Divider -->
+                <div class="divider w-px h-6 bg-slate-200 hidden sm:block"></div>
+
+                <!-- Font Type -->
+                <div class="hidden sm:flex items-center gap-1 flex-shrink-0">
+                    <button onclick="setFont('serif')" class="font-btn active px-2.5 py-1 border border-slate-200 rounded-lg text-xs font-medium text-slate-600" style="font-family: Georgia, serif;">Serif</button>
+                    <button onclick="setFont('sans')" class="font-btn px-2.5 py-1 border border-slate-200 rounded-lg text-xs font-medium text-slate-600">Sans</button>
+                    <button onclick="setFont('mono')" class="font-btn px-2.5 py-1 border border-slate-200 rounded-lg text-xs font-medium text-slate-600" style="font-family: 'Courier New', monospace;">Mono</button>
+                </div>
+
+                <!-- Divider -->
+                <div class="divider w-px h-6 bg-slate-200 hidden md:block"></div>
+
+                <!-- Background Themes -->
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <span class="theme-label text-[11px] font-medium text-slate-400 hidden md:inline">Theme</span>
+                    <button onclick="setTheme('daylight')" class="theme-dot active w-6 h-6 rounded-full border-2 border-slate-300 bg-white" title="Daylight"></button>
+                    <button onclick="setTheme('sepia')" class="theme-dot w-6 h-6 rounded-full border-2 border-slate-300" style="background:#fcf5eb" title="Sepia"></button>
+                    <button onclick="setTheme('night')" class="theme-dot w-6 h-6 rounded-full border-2 border-slate-300" style="background:#0f172a" title="Night"></button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Spacer for fixed toolbar -->
+    <div class="h-14"></div>
+
+    <!-- ===== READING CONTENT ===== -->
+    <main class="flex-1 overflow-y-auto">
+        <div class="max-w-3xl mx-auto px-6 sm:px-8 py-8 sm:py-12">
+            <!-- Chapter header -->
+            <div class="mb-8 sm:mb-10 text-center">
+                <p class="reader-chapter-title text-xs font-medium text-slate-400 uppercase tracking-widest" th:text="'Chapter ' + ${chapterNumber}">Chapter 1487</p>
+                <h1 class="reader-chapter-title text-2xl sm:text-3xl font-bold text-slate-800 mt-2 leading-tight" th:text="${chapterTitle}">Domain of the Black Star</h1>
+                <div class="mt-3 flex items-center justify-center gap-2 flex-wrap text-xs text-slate-400">
+                    <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500" th:text="${'Chapter ' + currentChapterIndex + ' / ' + chapterCount}">Chapter 1 / 15</span>
+                </div>
+                <div class="divider w-16 h-0.5 bg-brand-500 mx-auto mt-4 rounded-full"></div>
+            </div>
+
+            <!-- Content -->
+            <div class="reader-content" id="readerContent" th:utext="${content}">
+            </div>
+
+            <!-- End marker -->
+            <div class="mt-12 sm:mt-16 text-center">
+                <div class="divider w-32 h-px bg-slate-200 mx-auto"></div>
+                <p class="text-xs text-slate-400 mt-4 italic">— End of Chapter —</p>
+            </div>
+
+            <!-- Bottom spacer for fixed footer -->
+            <div class="h-24"></div>
+        </div>
+    </main>
+
+    <!-- ===== SCROLL PROGRESS BAR (top of footer) ===== -->
+    <div class="fixed bottom-0 left-0 right-0 z-30" style="bottom: 56px;">
+        <div class="w-full h-0.5 bg-slate-200/60">
+            <div class="progress-fill h-full bg-gradient-to-r from-brand-500 to-brand-300" id="progressBar" style="width: 0%"></div>
+        </div>
+    </div>
+
+    <!-- ===== STICKY FOOTER NAV ===== -->
+    <footer class="reader-footer fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 transition-colors">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="flex items-center justify-between h-14">
+                <!-- Previous Chapter -->
+                <a th:href="${hasPreviousChapter} ? @{/reader(chapterId=${previousChapterId})} : '#'"
+                   class="nav-btn flex items-center gap-2 px-3 sm:px-4 py-2 border border-slate-200 rounded-xl text-sm font-medium text-slate-600 transition-all"
+                   th:classappend="${!hasPreviousChapter} ? 'nav-btn-disabled pointer-events-none' : ''">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                    <span class="hidden sm:inline">Previous</span>
+                </a>
+
+                <!-- Table of Contents -->
+                <button onclick="toggleTOC()"
+                        class="nav-btn flex items-center gap-2 px-4 sm:px-5 py-2 border border-slate-200 rounded-xl text-sm font-medium text-slate-600 transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 6h16M4 12h16M4 18h7"/></svg>
+                    <span class="hidden sm:inline">Table of Contents</span>
+                    <span class="inline sm:hidden">TOC</span>
+                </button>
+
+                <!-- Next Chapter -->
+                <a th:href="${hasNextChapter} ? @{/reader(chapterId=${nextChapterId})} : '#'"
+                   class="nav-btn flex items-center gap-2 px-3 sm:px-4 py-2 border border-slate-200 rounded-xl text-sm font-medium text-slate-600 transition-all"
+                   th:classappend="${!hasNextChapter} ? 'nav-btn-disabled pointer-events-none' : ''">
+                    <span class="hidden sm:inline">Next</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ===== TABLE OF CONTENTS MODAL ===== -->
+    <div id="tocOverlay" class="modal-overlay fixed inset-0 bg-black/50 z-50 hidden transition-opacity" onclick="toggleTOC()"></div>
+    <div id="tocModal" class="modal-content fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[90vw] max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl hidden modal-enter max-h-[75vh] flex flex-col">
+        <div class="flex items-center justify-between p-5 border-b border-slate-100 flex-shrink-0">
+            <div>
+                <h2 class="text-base font-bold text-slate-800">Table of Contents</h2>
+                <p class="text-xs text-slate-400 mt-0.5" th:text="${novelTitle}">The Legendary Mechanic</p>
+            </div>
+            <button onclick="toggleTOC()" class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-2">
+            <div th:each="ch : ${chapters}"
+                 class="modal-chapter flex items-center gap-3 px-4 py-3 rounded-xl text-sm transition-all cursor-pointer"
+                 th:classappend="${ch.active} ? 'active bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50'"
+                 th:attr="data-chapter-id=${ch.id}"
+                 onclick="goToChapter(this)">
+                <span class="w-8 text-center text-xs font-mono font-medium text-slate-400" th:text="${ch.number}">1487</span>
+                <span class="flex-1 truncate font-medium" th:text="${ch.title}">Domain of the Black Star</span>
+                <span th:if="${ch.active}"
+                      class="flex-shrink-0 px-2 py-0.5 text-[10px] font-semibold text-brand-600 bg-brand-100 rounded-full">Reading</span>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // ===== STATE =====
+    let currentSize = 16;
+    let currentFont = 'serif';
+    let currentTheme = 'daylight';
+    let lastSavedProgress = 0;
+    let saveTimer = null;
+    const readerContent = document.getElementById('readerContent');
+    const pageBody = document.body;
+
+    // ===== FONT SIZE =====
+    function changeSize(delta) {
+        currentSize = Math.min(28, Math.max(12, currentSize + delta));
+        document.getElementById('sizeLabel').textContent = currentSize;
+        readerContent.style.fontSize = currentSize + 'px';
+        localStorage.setItem('reader-font-size', String(currentSize));
+    }
+
+    // ===== FONT TYPE =====
+    function setFont(font) {
+        currentFont = font;
+        document.querySelectorAll('.font-btn').forEach(function(btn) {
+            btn.classList.remove('active');
+            btn.className = btn.className.replace(/active/g, '').trim() + ' border-slate-200 text-slate-600';
+        });
+        const activeBtn = document.querySelector('.font-btn[onclick*="' + font + '"]');
+        if (activeBtn) {
+            activeBtn.classList.add('active');
+            activeBtn.className = activeBtn.className.replace('border-slate-200', 'border-brand-300').replace('text-slate-600', 'text-brand-700');
+        }
+        const fonts = { serif: "'Georgia', 'Times New Roman', serif", sans: "'Inter', system-ui, sans-serif", mono: "'Courier New', 'Consolas', monospace" };
+        readerContent.style.fontFamily = fonts[font] || fonts.serif;
+        localStorage.setItem('reader-font-family', font);
+    }
+
+    // ===== THEME =====
+    function setTheme(theme) {
+        currentTheme = theme;
+        document.body.className = document.body.className.replace(/theme-\w+/g, '').trim() + ' theme-' + theme;
+        document.querySelectorAll('.theme-dot').forEach(function(dot) { dot.classList.remove('active'); });
+        const activeDot = document.querySelector('.theme-dot[onclick*="' + theme + '"]');
+        if (activeDot) activeDot.classList.add('active');
+        localStorage.setItem('reader-theme', theme);
+    }
+
+    // ===== SCROLL PROGRESS =====
+    function updateProgress() {
+        const scrollTop = window.scrollY;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+        document.getElementById('progressBar').style.width = Math.min(100, progress) + '%';
+        queueSaveProgress(Math.round(progress));
+    }
+    window.addEventListener('scroll', updateProgress);
+
+    // ===== TOC MODAL =====
+    function toggleTOC() {
+        const overlay = document.getElementById('tocOverlay');
+        const modal = document.getElementById('tocModal');
+        const isHidden = overlay.classList.contains('hidden');
+        if (isHidden) {
+            overlay.classList.remove('hidden');
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        } else {
+            overlay.classList.add('hidden');
+            modal.classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+    }
+
+    function goToChapter(el) {
+        const chapterId = el.dataset.chapterId;
+        if (chapterId) {
+            window.location.href = '/reader?chapterId=' + chapterId;
+        }
+    }
+
+    function queueSaveProgress(progress) {
+        const chapterId = pageBody.dataset.currentChapterId;
+        if (!chapterId) return;
+        if (Math.abs(progress - lastSavedProgress) < 5 && progress < 100) return;
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(function() {
+            saveProgress(progress);
+        }, 600);
+    }
+
+    function saveProgress(progress) {
+        const url = pageBody.dataset.progressUrl;
+        const chapterId = pageBody.dataset.currentChapterId;
+        const csrfToken = pageBody.dataset.csrfToken;
+        const csrfHeader = pageBody.dataset.csrfHeader;
+        if (!url || !chapterId) return;
+
+        const params = new URLSearchParams();
+        params.set('chapterId', chapterId);
+        params.set('progress', progress);
+
+        const headers = { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' };
+        if (csrfToken && csrfHeader) {
+            headers[csrfHeader] = csrfToken;
+        }
+
+        fetch(url, {
+            method: 'POST',
+            headers: headers,
+            body: params.toString()
+        }).then(function(response) {
+            if (response.ok) {
+                lastSavedProgress = progress;
+            }
+        }).catch(function() {
+            // Ignore transient save failures in the reader UI.
+        });
+    }
+
+    // ===== KEYBOARD SHORTCUTS =====
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            const overlay = document.getElementById('tocOverlay');
+            if (!overlay.classList.contains('hidden')) {
+                toggleTOC();
+            }
+        }
+    });
+
+    // ===== LOAD SAVED THEME =====
+    (function init() {
+        const savedTheme = localStorage.getItem('reader-theme');
+        const savedFont = localStorage.getItem('reader-font-family');
+        const savedSize = localStorage.getItem('reader-font-size');
+        const savedProgress = parseInt(pageBody.dataset.savedProgress || '0', 10);
+
+        if (savedSize && !Number.isNaN(parseInt(savedSize, 10))) {
+            currentSize = parseInt(savedSize, 10);
+            document.getElementById('sizeLabel').textContent = currentSize;
+            readerContent.style.fontSize = currentSize + 'px';
+        }
+        if (savedFont) {
+            setFont(savedFont);
+        } else {
+            setFont(currentFont);
+        }
+
+        if (savedTheme) setTheme(savedTheme);
+        lastSavedProgress = savedProgress;
+        updateProgress();
+    })();
+</script>
+
+</body>
+</html>

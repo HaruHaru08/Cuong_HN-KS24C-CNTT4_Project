@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Genre Management - Admin | NovelVerse</title>
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {50: '#eef2ff',100: '#e0e7ff',200: '#c7d2fe',300: '#a5b4fc',400: '#818cf8',500: '#6366f1',600: '#4f46e5',700: '#4338ca',800: '#3730a3',900: '#312e81',950: '#1e1b4b'},
+                        accent: {50: '#f5f3ff',100: '#ede9fe',200: '#ddd6fe',300: '#c4b5fd',400: '#a78bfa',500: '#8b5cf6',600: '#7c3aed',700: '#6d28d9',800: '#5b21b6',900: '#4c1d95',950: '#2e1065'},
+                    },
+                    fontFamily: {sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']},
+                }
+            }
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f1f5f9; }
+
+        .genre-row { transition: all 0.15s ease; }
+        .genre-row:hover { background: #f8fafc; }
+
+        .action-icon { transition: all 0.2s ease; cursor: pointer; }
+        .action-icon:active { transform: scale(0.9); }
+
+        .toast-enter { animation: toastSlide 0.35s ease-out; }
+        @keyframes toastSlide { from { opacity: 0; transform: translateY(16px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+        .form-input { transition: all 0.2s ease; }
+        .form-input:focus { background: white; }
+
+        .color-swatch { transition: all 0.2s ease; cursor: pointer; }
+        .color-swatch:hover { transform: scale(1.15); }
+        .color-swatch.selected { box-shadow: 0 0 0 2px #6366f1, 0 0 0 4px white; }
+
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 3px; }
+
+        @media (max-width: 900px) { .two-col { flex-direction: column; } .left-panel { width: 100% !important; position: static !important; } .right-panel { width: 100% !important; } }
+    </style>
+</head>
+<body class="antialiased flex h-screen overflow-hidden">
+
+    <div th:replace="~{fragments/admin-sidebar :: adminSidebar('genres')}"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div th:replace="~{fragments/admin-navbar :: adminNavbar('Genre Management', 'Organize and manage content categories')}"></div>
+
+        <main class="main-scroll flex-1 overflow-y-auto">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <div class="flex items-center justify-between mb-6 flex-wrap gap-4">
+            <div>
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-800">Genre Management</h1>
+                <p class="text-sm text-slate-400 mt-1">Organize and manage content categories</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-400">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 border border-brand-200 font-medium">
+                    <span th:text="${totalGenres}"></span> genres
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 text-slate-600 border border-slate-200 font-medium">
+                    <span th:text="${#numbers.formatInteger(totalNovelsInGenres, 0, 'COMMA')}"></span> novels
+                </span>
+            </div>
+        </div>
+
+        <!-- ===== TWO-COLUMN LAYOUT ===== -->
+        <div class="two-col flex gap-5 sm:gap-6 items-start">
+
+            <!-- ===== LEFT PANEL: FORM (35%) ===== -->
+            <div class="left-panel w-full lg:w-[35%] flex-shrink-0">
+                <div class="sticky top-24 bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                    <!-- Header -->
+                    <div class="px-5 py-4 border-b border-slate-100 flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-brand-50 flex items-center justify-center">
+                            <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+                        </div>
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-800">Create / Edit Genre</h2>
+                            <p class="text-xs text-slate-400" id="formSubtitle">Add a new content category</p>
+                        </div>
+                    </div>
+
+                    <!-- Form -->
+                    <div class="p-5">
+                        <input type="hidden" id="editGenreId" value="">
+                        <div class="space-y-4">
+                            <!-- Genre Name -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Genre Name</label>
+                                <input type="text" id="genreName" oninput="autoSlug()" placeholder="e.g. Xianxia, Romance, Action"
+                                       class="form-input w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 transition-all focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-400 focus:bg-white">
+                                <p class="text-[11px] text-slate-400 mt-1">Unique name for the genre</p>
+                            </div>
+
+                            <!-- URL Slug -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">URL Slug</label>
+                                <div class="flex rounded-xl overflow-hidden border border-slate-200 bg-slate-50 transition-all focus-within:ring-2 focus-within:ring-brand-500/30 focus-within:border-brand-400">
+                                    <span class="flex items-center px-3 text-xs text-slate-400 bg-slate-100 border-r border-slate-200">/genre/</span>
+                                    <input type="text" id="genreSlug" placeholder="fantasy"
+                                           class="form-input flex-1 px-3 py-2.5 bg-transparent text-sm text-slate-800 placeholder-slate-400 outline-none">
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-1">Auto-generated from name, can be edited</p>
+                            </div>
+
+                            <!-- Description -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Description</label>
+                                <textarea id="genreDesc" rows="3" placeholder="Brief description of this genre and its characteristics..."
+                                          class="form-input w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 transition-all resize-none focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-400 focus:bg-white"></textarea>
+                                <div class="flex justify-between items-center mt-1">
+                                    <span class="text-[11px] text-slate-400">Brief description for this category</span>
+                                    <span class="text-[11px] text-slate-400" id="descCounter">0 / 300</span>
+                                </div>
+                            </div>
+
+                            <!-- Color Tag -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tag Color</label>
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="color-swatch selected w-7 h-7 rounded-full bg-amber-400 border-2 border-white shadow-sm" data-color="bg-amber-400" onclick="selectColor(this)"></span>
+                                    <span class="color-swatch w-7 h-7 rounded-full bg-pink-400 border-2 border-white shadow-sm" data-color="bg-pink-400" onclick="selectColor(this)"></span>
+                                    <span class="color-swatch w-7 h-7 rounded-full bg-red-400 border-2 border-white shadow-sm" data-color="bg-red-400" onclick="selectColor(this)"></span>
+                                    <span class="color-swatch w-7 h-7 rounded-full bg-cyan-400 border-2 border-white shadow-sm" data-color="bg-cyan-400" onclick="selectColor(this)"></span>
+                                    <span class="color-swatch w-7 h-7 rounded-full bg-violet-400 border-2 border-white shadow-sm" data-color="bg-violet-400" onclick="selectColor(this)"></span>
+                                    <span class="color-swatch w-7 h-7 rounded-full bg-lime-400 border-2 border-white shadow-sm" data-color="bg-lime-400" onclick="selectColor(this)"></span>
+                                    <span class="color-swatch w-7 h-7 rounded-full bg-indigo-400 border-2 border-white shadow-sm" data-color="bg-indigo-400" onclick="selectColor(this)"></span>
+                                    <span class="color-swatch w-7 h-7 rounded-full bg-orange-400 border-2 border-white shadow-sm" data-color="bg-orange-400" onclick="selectColor(this)"></span>
+                                    <span class="color-swatch w-7 h-7 rounded-full bg-emerald-400 border-2 border-white shadow-sm" data-color="bg-emerald-400" onclick="selectColor(this)"></span>
+                                    <span class="color-swatch w-7 h-7 rounded-full bg-teal-400 border-2 border-white shadow-sm" data-color="bg-teal-400" onclick="selectColor(this)"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Actions -->
+                        <div class="flex gap-3 mt-6 pt-4 border-t border-slate-100">
+                            <button id="cancelEditBtn" onclick="cancelEdit()"
+                                    class="hidden flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all">
+                                Cancel
+                            </button>
+                            <button onclick="saveGenre()"
+                                    class="flex-1 px-4 py-2.5 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 text-white text-sm font-semibold rounded-xl shadow-md shadow-brand-600/20 transition-all hover:-translate-y-0.5 hover:shadow-lg">
+                                <span id="saveBtnText">Save Category</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== RIGHT PANEL: GENRE LIST (65%) ===== -->
+            <div class="right-panel flex-1 min-w-0">
+                <!-- Search -->
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm mb-4">
+                    <div class="px-5 py-3 flex items-center gap-3">
+                        <div class="relative flex-1">
+                            <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            <input type="text" id="genreSearch" oninput="filterGenres()" placeholder="Search genres..." class="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-lg bg-slate-50 text-slate-600 placeholder-slate-400 transition-all focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-400">
+                        </div>
+                        <span id="genreCount" class="text-xs text-slate-400 whitespace-nowrap" th:text="${totalGenres} + ' genres'">8 genres</span>
+                    </div>
+                </div>
+
+                <!-- Genre Table -->
+                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="border-b border-slate-100 bg-slate-50/50">
+                                    <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-5 py-3.5">Genre</th>
+                                    <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-5 py-3.5 hidden sm:table-cell">Description</th>
+                                    <th class="text-center text-xs font-medium text-slate-500 uppercase tracking-wider px-5 py-3.5">Novels</th>
+                                    <th class="text-right text-xs font-medium text-slate-500 uppercase tracking-wider px-5 py-3.5">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-50" id="genreTableBody">
+                                <tr th:each="g : ${genres}" class="genre-row" th:id="'genre-' + ${g.id}" th:attr="data-name=${g.name.toLowerCase()}">
+                                    <!-- Name + Color Dot -->
+                                    <td class="px-5 py-3.5">
+                                        <div class="flex items-center gap-3">
+                                            <span th:class="${g.color}" class="w-3 h-3 rounded-full flex-shrink-0"></span>
+                                            <div>
+                                                <p class="text-sm font-semibold text-slate-800" th:text="${g.name}">Fantasy</p>
+                                                <p class="text-[11px] text-slate-400 font-mono" th:text="'/' + ${g.slug}">/fantasy</p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <!-- Description -->
+                                    <td class="px-5 py-3.5 hidden sm:table-cell">
+                                        <p class="text-sm text-slate-500 leading-relaxed line-clamp-2 max-w-xs" th:text="${g.description}">description</p>
+                                    </td>
+                                    <!-- Novel Count -->
+                                    <td class="px-5 py-3.5 text-center">
+                                        <span class="inline-flex items-center justify-center min-w-[32px] h-7 px-2 rounded-lg bg-slate-50 text-sm font-semibold text-slate-700 border border-slate-200" th:text="${#numbers.formatInteger(g.novelCount, 0, 'COMMA')}">892</span>
+                                    </td>
+                                    <!-- Actions -->
+                                    <td class="px-5 py-3.5 text-right">
+                                        <div class="flex items-center justify-end gap-1.5">
+                                            <button th:attr="onclick='editGenre(' + ${g.id} + ')'"
+                                                    class="action-icon w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-brand-600 hover:bg-brand-50 transition-all"
+                                                    title="Edit Genre">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                            </button>
+                                            <button th:attr="onclick='deleteGenre(' + ${g.id} + ')'"
+                                                    class="action-icon w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-all"
+                                                    title="Delete Genre">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="px-5 py-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+                        <span>Showing <span id="showingGenreCount" th:text="${totalGenres}">8</span> genres</span>
+                        <span class="text-[11px] text-slate-300"><span th:text="${#numbers.formatInteger(totalNovelsInGenres, 0, 'COMMA')}"></span> total novels categorized</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        </div>
+    </main>
+</div>
+
+    <!-- ===== DELETE CONFIRM MODAL ===== -->
+    <div id="confirmOverlay" class="fixed inset-0 bg-black/40 z-50 hidden transition-opacity" onclick="closeDeleteConfirm()"></div>
+    <div id="confirmBox" class="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-white rounded-2xl shadow-2xl border border-slate-200 w-[90vw] max-w-sm hidden p-6">
+        <div class="w-12 h-12 rounded-2xl bg-red-50 flex items-center justify-center mx-auto mb-4">
+            <svg class="w-7 h-7 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+        </div>
+        <h3 class="text-lg font-bold text-slate-800 text-center">Delete Genre</h3>
+        <p class="text-sm text-slate-500 text-center mt-2 leading-relaxed">This will permanently remove this genre. Novels assigned to it will become uncategorized.</p>
+        <input type="hidden" id="deleteGenreId" value="">
+        <div class="flex gap-3 mt-6">
+            <button onclick="closeDeleteConfirm()" class="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all">Cancel</button>
+            <button onclick="proceedDelete()" class="flex-1 px-4 py-2.5 bg-red-500 hover:bg-red-600 text-white text-sm font-semibold rounded-xl shadow-md transition-all">Delete</button>
+        </div>
+    </div>
+
+    <!-- ===== TOAST ===== -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 bg-slate-800 text-white text-sm font-medium px-5 py-3 rounded-xl shadow-2xl toast-enter hidden" style="min-width: 220px;">
+        <span id="toastIcon"></span>
+        <span id="toastMessage">Action completed</span>
+    </div>
+
+<script>
+    // ===== CSRF HELPERS =====
+    function getCsrfToken() {
+        var meta = document.querySelector('meta[name="_csrf"]');
+        var header = document.querySelector('meta[name="_csrf_header"]');
+        if (meta && header && meta.getAttribute('content')) {
+            return { name: header.getAttribute('content'), value: meta.getAttribute('content') };
+        }
+        var match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/);
+        if (match) {
+            return { name: 'X-XSRF-TOKEN', value: decodeURIComponent(match[1]) };
+        }
+        return null;
+    }
+    function getHeaders() {
+        var h = { 'Content-Type': 'application/json' };
+        var csrf = getCsrfToken();
+        if (csrf) h[csrf.name] = csrf.value;
+        return h;
+    }
+    function parseErrorResponse(response) {
+        return response.text().then(function(text) {
+            try {
+                var data = JSON.parse(text);
+                throw new Error(data.error || data.message || 'Request failed');
+            } catch (e) {
+                if (e instanceof Error && e.message !== 'Request failed' && !e.message.startsWith('Unexpected')) {
+                    throw e;
+                }
+                if (response.status === 403) {
+                    throw new Error('Access denied. Please refresh the page and try again.');
+                }
+                throw new Error(response.statusText || 'Request failed');
+            }
+        });
+    }
+
+    // ===== STATE =====
+    let selectedColor = 'bg-amber-400';
+    let deleteTargetId = null;
+
+    // ===== AUTO SLUG =====
+    function autoSlug() {
+        const name = document.getElementById('genreName').value;
+        const slug = name.toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '');
+        document.getElementById('genreSlug').value = slug;
+    }
+
+    // ===== COLOR SELECT =====
+    function selectColor(el) {
+        document.querySelectorAll('.color-swatch').forEach(function(s) { s.classList.remove('selected'); });
+        el.classList.add('selected');
+        selectedColor = el.getAttribute('data-color');
+    }
+
+    // ===== DESCRIPTION COUNTER =====
+    document.getElementById('genreDesc').addEventListener('input', function() {
+        const len = this.value.length;
+        document.getElementById('descCounter').textContent = len + ' / 300';
+        if (len > 300) this.value = this.value.substring(0, 300);
+    });
+
+    // ===== FILTER =====
+    function filterGenres() {
+        const q = document.getElementById('genreSearch').value.toLowerCase();
+        const rows = document.querySelectorAll('#genreTableBody tr');
+        let visible = 0;
+        rows.forEach(function(row) {
+            const name = row.getAttribute('data-name') || '';
+            if (name.includes(q)) {
+                row.style.display = '';
+                visible++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+        document.getElementById('genreCount').textContent = visible + ' genres';
+        document.getElementById('showingGenreCount').textContent = visible;
+    }
+
+    // ===== SAVE GENRE =====
+    function saveGenre() {
+        const name = document.getElementById('genreName').value.trim();
+        const slug = document.getElementById('genreSlug').value.trim();
+        const desc = document.getElementById('genreDesc').value.trim();
+        const editId = document.getElementById('editGenreId').value;
+
+        if (!name) {
+            showToast('Please enter a genre name',
+                '<svg class="w-4 h-4 text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>');
+            return;
+        }
+        if (!slug) {
+            showToast('Please enter a URL slug',
+                '<svg class="w-4 h-4 text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>');
+            return;
+        }
+
+        const payload = {
+            name: name,
+            slug: slug,
+            description: desc,
+            color: selectedColor
+        };
+
+        const method = editId ? 'PUT' : 'POST';
+        const url = editId ? '/admin/api/genres/' + editId : '/admin/api/genres';
+
+        fetch(url, {
+            method: method,
+            headers: getHeaders(),
+            credentials: 'same-origin',
+            body: JSON.stringify(payload)
+        })
+        .then(function(response) {
+            if (!response.ok) {
+                return parseErrorResponse(response);
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (editId) {
+                // Update existing row
+                const row = document.getElementById('genre-' + editId);
+                if (row) {
+                    row.querySelector('td:first-child .text-sm.font-semibold').textContent = data.name;
+                    row.querySelector('td:first-child .text-slate-400.font-mono').textContent = '/' + data.slug;
+                    row.querySelector('td:first-child .w-3.h-3').className = 'w-3 h-3 rounded-full flex-shrink-0 ' + data.color;
+                    const descTd = row.querySelector('td:nth-child(2) p');
+                    if (descTd) descTd.textContent = data.description || 'No description provided.';
+                    row.setAttribute('data-name', data.name.toLowerCase());
+                }
+                showToast('Genre "' + name + '" updated',
+                    '<svg class="w-4 h-4 text-brand-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>');
+            } else {
+                // Add new row
+                addGenreRow(data);
+                showToast('Genre "' + name + '" created',
+                    '<svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>');
+                updateGenreCount();
+            }
+            resetForm();
+        })
+        .catch(error => {
+            showToast(error.message,
+                '<svg class="w-4 h-4 text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>');
+        });
+    }
+
+    // ===== EDIT GENRE =====
+    function editGenre(id) {
+        const row = document.getElementById('genre-' + id);
+        if (!row) return;
+        const name = row.querySelector('td:first-child .text-sm.font-semibold').textContent;
+        const slug = row.querySelector('td:first-child .text-slate-400.font-mono').textContent.replace('/', '');
+        const desc = row.querySelector('td:nth-child(2) p')?.textContent || '';
+        const color = row.querySelector('td:first-child .w-3.h-3').className.match(/bg-\w+-\d+/)[0];
+
+        document.getElementById('editGenreId').value = id;
+        document.getElementById('genreName').value = name;
+        document.getElementById('genreSlug').value = slug;
+        document.getElementById('genreDesc').value = desc;
+        document.getElementById('descCounter').textContent = desc.length + ' / 300';
+        document.getElementById('formSubtitle').textContent = 'Editing "' + name + '"';
+        document.getElementById('saveBtnText').textContent = 'Update Category';
+        document.getElementById('cancelEditBtn').classList.remove('hidden');
+
+        // Select color
+        selectedColor = color;
+        document.querySelectorAll('.color-swatch').forEach(function(s) {
+            s.classList.remove('selected');
+            if (s.getAttribute('data-color') === color) s.classList.add('selected');
+        });
+
+        // Scroll to form
+        document.querySelector('.left-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function cancelEdit() {
+        resetForm();
+        document.getElementById('formSubtitle').textContent = 'Add a new content category';
+        document.getElementById('saveBtnText').textContent = 'Save Category';
+    }
+
+    function resetForm() {
+        document.getElementById('editGenreId').value = '';
+        document.getElementById('genreName').value = '';
+        document.getElementById('genreSlug').value = '';
+        document.getElementById('genreDesc').value = '';
+        document.getElementById('descCounter').textContent = '0 / 300';
+        document.getElementById('cancelEditBtn').classList.add('hidden');
+        document.getElementById('formSubtitle').textContent = 'Add a new content category';
+        document.getElementById('saveBtnText').textContent = 'Save Category';
+        // Reset color to first
+        selectedColor = 'bg-amber-400';
+        document.querySelectorAll('.color-swatch').forEach(function(s) {
+            s.classList.remove('selected');
+            if (s.getAttribute('data-color') === 'bg-amber-400') s.classList.add('selected');
+        });
+    }
+
+    // ===== DELETE GENRE =====
+    function deleteGenre(id) {
+        deleteTargetId = id;
+        document.getElementById('deleteGenreId').value = id;
+        document.getElementById('confirmOverlay').classList.remove('hidden');
+        document.getElementById('confirmBox').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeDeleteConfirm() {
+        document.getElementById('confirmOverlay').classList.add('hidden');
+        document.getElementById('confirmBox').classList.add('hidden');
+        document.body.style.overflow = '';
+    }
+
+    function proceedDelete() {
+        if (!deleteTargetId) return;
+        
+        fetch('/admin/api/genres/' + deleteTargetId, {
+            method: 'DELETE',
+            headers: getHeaders(),
+            credentials: 'same-origin'
+        })
+        .then(function(response) {
+            if (!response.ok) {
+                return parseErrorResponse(response);
+            }
+            return response.json();
+        })
+        .then(data => {
+            const row = document.getElementById('genre-' + deleteTargetId);
+            if (row) {
+                row.style.transition = 'all 0.3s ease';
+                row.style.opacity = '0';
+                row.style.transform = 'translateX(20px)';
+                setTimeout(function() { row.remove(); }, 300);
+            }
+            closeDeleteConfirm();
+            showToast('Genre deleted',
+                '<svg class="w-4 h-4 text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>');
+            deleteTargetId = null;
+            updateGenreCount();
+        })
+        .catch(error => {
+            closeDeleteConfirm();
+            showToast(error.message,
+                '<svg class="w-4 h-4 text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>');
+        });
+    }
+
+    // ===== KEYBOARD =====
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            if (!document.getElementById('confirmOverlay').classList.contains('hidden')) closeDeleteConfirm();
+        }
+    });
+
+    // ===== ADD GENRE ROW =====
+    function addGenreRow(genre) {
+        const tbody = document.getElementById('genreTableBody');
+        const row = document.createElement('tr');
+        row.className = 'genre-row';
+        row.id = 'genre-' + genre.id;
+        row.setAttribute('data-name', genre.name.toLowerCase());
+        
+        row.innerHTML = `
+            <td class="px-5 py-3.5">
+                <div class="flex items-center gap-3">
+                    <span class="w-3 h-3 rounded-full flex-shrink-0 ${genre.color}"></span>
+                    <div>
+                        <p class="text-sm font-semibold text-slate-800">${genre.name}</p>
+                        <p class="text-[11px] text-slate-400 font-mono">/${genre.slug}</p>
+                    </div>
+                </div>
+            </td>
+            <td class="px-5 py-3.5 hidden sm:table-cell">
+                <p class="text-sm text-slate-500 leading-relaxed line-clamp-2 max-w-xs">${genre.description || 'No description provided.'}</p>
+            </td>
+            <td class="px-5 py-3.5 text-center">
+                <span class="inline-flex items-center justify-center min-w-[32px] h-7 px-2 rounded-lg bg-slate-50 text-sm font-semibold text-slate-700 border border-slate-200">0</span>
+            </td>
+            <td class="px-5 py-3.5 text-right">
+                <div class="flex items-center justify-end gap-1.5">
+                    <button onclick='editGenre(${genre.id})'
+                            class="action-icon w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-brand-600 hover:bg-brand-50 transition-all"
+                            title="Edit Genre">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    </button>
+                    <button onclick='deleteGenre(${genre.id})'
+                            class="action-icon w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-all"
+                            title="Delete Genre">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                </div>
+            </td>
+        `;
+        
+        tbody.appendChild(row);
+    }
+
+    // ===== UPDATE GENRE COUNT =====
+    function updateGenreCount() {
+        const rows = document.querySelectorAll('#genreTableBody tr');
+        const visibleRows = Array.from(rows).filter(r => r.style.display !== 'none').length;
+        document.getElementById('showingGenreCount').textContent = visibleRows;
+        document.getElementById('genreCount').textContent = visibleRows + ' genres';
+    }
+
+    // ===== TOAST =====
+    function showToast(message, iconHtml) {
+        const toast = document.getElementById('toast');
+        const msg = document.getElementById('toastMessage');
+        const icon = document.getElementById('toastIcon');
+        msg.textContent = message;
+        icon.innerHTML = iconHtml || '';
+        toast.classList.remove('hidden');
+        toast.style.animation = 'none';
+        void toast.offsetHeight;
+        toast.style.animation = 'toastSlide 0.35s ease-out';
+        clearTimeout(window.toastTimeout);
+        window.toastTimeout = setTimeout(function() {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(8px)';
+            setTimeout(function() {
+                toast.classList.add('hidden');
+                toast.style.opacity = '1';
+                toast.style.transform = '';
+            }, 300);
+        }, 3000);
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications - NovelVerse</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {50: '#eef2ff',100: '#e0e7ff',200: '#c7d2fe',300: '#a5b4fc',400: '#818cf8',500: '#6366f1',600: '#4f46e5',700: '#4338ca',800: '#3730a3',900: '#312e81',950: '#1e1b4b'},
+                        accent: {50: '#f5f3ff',100: '#ede9fe',200: '#ddd6fe',300: '#c4b5fd',400: '#a78bfa',500: '#8b5cf6',600: '#7c3aed',700: '#6d28d9',800: '#5b21b6',900: '#4c1d95',950: '#2e1065'},
+                    },
+                    fontFamily: {sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']},
+                }
+            }
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f8fafc; }
+
+        .filter-pill { transition: all 0.25s ease; cursor: pointer; }
+        .filter-pill:hover { background: #f1f5f9; }
+        .filter-pill.active { background: #eef2ff; color: #4f46e5; border-color: #a5b4fc; box-shadow: 0 1px 3px rgba(99,102,241,0.1); }
+
+        .notif-row { transition: all 0.25s ease; cursor: pointer; }
+        .notif-row:hover { background: #f8fafc; }
+        .notif-row.unread { background: linear-gradient(135deg, #eef2ff 0%, #f8faff 100%); }
+        .notif-row.unread:hover { background: linear-gradient(135deg, #e0e7ff 0%, #f0f4ff 100%); }
+
+        .unread-dot { transition: all 0.3s ease; }
+
+        .notif-icon { transition: all 0.2s ease; }
+        .notif-row:hover .notif-icon { transform: scale(1.05); }
+
+        .fade-enter { animation: fadeSlide 0.35s ease-out; }
+        @keyframes fadeSlide { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        .mark-all-btn { transition: all 0.2s ease; }
+        .mark-all-btn:hover { background: #eef2ff; color: #4f46e5; }
+
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 3px; }
+    </style>
+</head>
+<body class="antialiased min-h-screen">
+
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- ===== HEADER ===== -->
+        <div class="flex items-center justify-between mb-6">
+            <div>
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-800">Notifications</h1>
+                <p class="text-sm text-slate-400 mt-1">
+                    <span th:text="${unreadCount}" class="font-semibold text-brand-600"></span> unread ·
+                    <span th:text="${totalCount}"></span> total
+                </p>
+            </div>
+            <button onclick="markAllRead()"
+                    class="mark-all-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium text-slate-500 border border-slate-200 bg-white shadow-sm transition-all">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                Mark all as read
+            </button>
+        </div>
+
+        <!-- ===== FILTER PILLS ===== -->
+        <div class="flex items-center gap-2 mb-5">
+            <button onclick="filterNotifs('all')" id="filterAll"
+                    class="filter-pill active px-3.5 py-1.5 rounded-lg text-xs font-medium text-brand-700 border border-brand-300 bg-brand-50">
+                <span class="flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                    All
+                </span>
+            </button>
+            <button onclick="filterNotifs('update')" id="filterUpdate"
+                    class="filter-pill px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-500 border border-slate-200 bg-white">
+                <span class="flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    Story Updates
+                </span>
+            </button>
+            <button onclick="filterNotifs('social')" id="filterSocial"
+                    class="filter-pill px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-500 border border-slate-200 bg-white">
+                <span class="flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                    Social
+                </span>
+            </button>
+            <button onclick="filterNotifs('report')" id="filterReport"
+                    class="filter-pill px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-500 border border-slate-200 bg-white">
+                <span class="flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2z"/></svg>
+                    Reports
+                </span>
+            </button>
+            <div class="flex-1"></div>
+            <span class="text-xs text-slate-400" id="notifCount" th:text="${totalCount} + ' notifications'">12 notifications</span>
+        </div>
+
+        <!-- ===== NOTIFICATION FEED ===== -->
+        <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden" id="notifList">
+            <div th:each="n : ${notifications}"
+                 th:classappend="${n.unread} ? 'unread' : ''"
+                 class="notif-row flex items-start gap-3.5 px-5 py-4 border-b border-slate-50 last:border-b-0"
+                 th:attr="data-type=${n.type}, data-id=${n.id}">
+
+                <!-- Unread dot -->
+                <div class="flex-shrink-0 pt-1.5" style="width: 12px;">
+                    <span th:if="${n.unread}"
+                          class="unread-dot block w-2 h-2 rounded-full bg-brand-500 shadow-sm shadow-brand-500/40">
+                    </span>
+                </div>
+
+                <!-- Icon -->
+                <div th:classappend="${n.icon == 'book'} ? 'bg-brand-50 text-brand-600' : (${n.icon == 'chat'} ? 'bg-sky-50 text-sky-600' : (${n.icon == 'flag'} ? 'bg-amber-50 text-amber-600' : 'bg-pink-50 text-pink-500'))"
+                     class="notif-icon w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm">
+                    <svg th:if="${n.icon == 'book'}" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    <svg th:if="${n.icon == 'chat'}" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                    <svg th:if="${n.icon == 'heart'}" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                    <svg th:if="${n.icon == 'flag'}" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2z"/></svg>
+                </div>
+
+                <!-- Content -->
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm text-slate-700 leading-relaxed" th:utext="${n.message}">Notification message</p>
+                    <p class="text-xs text-slate-400 mt-1" th:text="${n.time}">time</p>
+                </div>
+
+                <!-- Arrow link -->
+                <a th:href="${n.link}"
+                   class="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg text-slate-300 hover:text-brand-600 hover:bg-brand-50 transition-all mt-1">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                </a>
+            </div>
+        </div>
+
+        <!-- ===== EMPTY STATE ===== -->
+        <div id="emptyState" class="hidden text-center py-12">
+            <div class="w-16 h-16 rounded-full bg-slate-50 flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+            </div>
+            <p class="text-sm font-medium text-slate-500">No notifications</p>
+            <p class="text-xs text-slate-400 mt-1">You're all caught up!</p>
+        </div>
+    </div>
+
+<script>
+    let currentFilter = 'all';
+
+    function getCsrfHeaders() {
+        var token = document.querySelector('meta[name="_csrf"]') ? document.querySelector('meta[name="_csrf"]').content : null;
+        var header = document.querySelector('meta[name="_csrf_header"]') ? document.querySelector('meta[name="_csrf_header"]').content : null;
+        var headers = { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' };
+        if (token && header) headers[header] = token;
+        return headers;
+    }
+
+    // ===== FILTER PILLS =====
+    function filterNotifs(type) {
+        currentFilter = type;
+        document.querySelectorAll('.filter-pill').forEach(function(btn) {
+            btn.classList.remove('active');
+            btn.className = 'filter-pill px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-500 border border-slate-200 bg-white';
+        });
+        const id = type === 'all' ? 'filterAll' : type === 'update' ? 'filterUpdate' : type === 'report' ? 'filterReport' : 'filterSocial';
+        const active = document.getElementById(id);
+        if (active) {
+            active.classList.add('active');
+            active.className = 'filter-pill active px-3.5 py-1.5 rounded-lg text-xs font-medium text-brand-700 border border-brand-300 bg-brand-50';
+        }
+
+        const rows = document.querySelectorAll('.notif-row');
+        let visible = 0;
+        rows.forEach(function(row) {
+            const rowType = row.getAttribute('data-type');
+            if (type === 'all' || rowType === type) {
+                row.style.display = '';
+                visible++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        document.getElementById('notifCount').textContent = visible + ' notification' + (visible !== 1 ? 's' : '');
+        const empty = document.getElementById('emptyState');
+        if (visible === 0) {
+            empty.classList.remove('hidden');
+        } else {
+            empty.classList.add('hidden');
+        }
+    }
+
+    // ===== MARK ALL AS READ (with backend) =====
+    function markAllRead() {
+        fetch('/api/v1/notifications/read-all', {
+            method: 'POST',
+            headers: getCsrfHeaders()
+        }).then(function(response) {
+            return response.json();
+        }).then(function(data) {
+            if (data.success) {
+                var unread = document.querySelectorAll('.notif-row.unread');
+                unread.forEach(function(row) {
+                    row.classList.remove('unread');
+                    row.className = row.className.replace('unread', '').trim() + ' notif-row border-b border-slate-50';
+                    var dot = row.querySelector('.unread-dot');
+                    if (dot) {
+                        dot.className = 'unread-dot block w-2 h-2 rounded-full bg-slate-200';
+                    }
+                });
+                document.querySelector('.mark-all-btn').innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> All marked read';
+                document.querySelector('.mark-all-btn').disabled = true;
+                document.querySelector('.mark-all-btn').className = 'mark-all-btn flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium text-slate-400 border border-slate-200 bg-slate-50 cursor-default';
+                document.getElementById('notifCount').textContent = '0 notifications';
+            }
+        }).catch(function() {
+            // Fallback: just update UI
+            var unread = document.querySelectorAll('.notif-row.unread');
+            unread.forEach(function(row) {
+                row.classList.remove('unread');
+                var dot = row.querySelector('.unread-dot');
+                if (dot) dot.className = 'unread-dot block w-2 h-2 rounded-full bg-slate-200';
+            });
+        });
+    }
+
+    // ===== MARK SINGLE NOTIFICATION AS READ =====
+    document.querySelectorAll('.notif-row').forEach(function(row) {
+        row.addEventListener('click', function() {
+            if (row.classList.contains('unread')) {
+                var notifId = row.getAttribute('data-id');
+                fetch('/api/v1/notifications/' + notifId + '/read', {
+                    method: 'POST',
+                    headers: getCsrfHeaders()
+                }).then(function() {
+                    row.classList.remove('unread');
+                    row.className = row.className.replace('unread', '').trim() + ' notif-row border-b border-slate-50';
+                    var dot = row.querySelector('.unread-dot');
+                    if (dot) dot.className = 'unread-dot block w-2 h-2 rounded-full bg-slate-200';
+                });
+            }
+            var link = row.querySelector('a');
+            if (link && link.href) window.location.href = link.href;
+        });
+    });
+</script>
+
+</body>
+</html>

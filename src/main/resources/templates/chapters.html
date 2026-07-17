@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${novelTitle} + ' - Chapter Index'">The Legendary Mechanic - Chapter Index</title>
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {50: '#eef2ff',100: '#e0e7ff',200: '#c7d2fe',300: '#a5b4fc',400: '#818cf8',500: '#6366f1',600: '#4f46e5',700: '#4338ca',800: '#3730a3',900: '#312e81',950: '#1e1b4b'},
+                    },
+                    fontFamily: {sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']},
+                }
+            }
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f8fafc; }
+
+        .chapter-link { transition: all 0.15s ease; cursor: pointer; }
+        .chapter-link:hover { background: #f1f5f9; }
+        .chapter-link:hover .chapter-title { color: #4f46e5; }
+        .chapter-link:active { background: #e2e8f0; }
+
+        .sort-btn { transition: all 0.2s ease; cursor: pointer; }
+        .sort-btn:hover { background: #eef2ff; color: #4f46e5; }
+        .sort-btn.active { background: #eef2ff; color: #4f46e5; border-color: #a5b4fc; }
+
+        .search-input { transition: all 0.2s ease; }
+        .search-input:focus { background: white; }
+
+        .page-btn { transition: all 0.15s ease; cursor: pointer; }
+        .page-btn:hover:not(.active):not(.disabled) { background: #f1f5f9; border-color: #cbd5e1; }
+        .page-btn.active { background: #4f46e5; color: white; border-color: #4f46e5; }
+        .page-btn.disabled { opacity: 0.35; cursor: not-allowed; }
+
+        .fade-enter { animation: fadeSlide 0.3s ease-out; }
+        @keyframes fadeSlide { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 3px; }
+
+        @media (max-width: 640px) { .chapter-grid { grid-template-columns: 1fr !important; } }
+        @media (min-width: 641px) and (max-width: 1024px) { .chapter-grid { grid-template-columns: repeat(2, 1fr) !important; } }
+    </style>
+</head>
+<body class="antialiased min-h-screen">
+
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ===== BREADCRUMB ===== -->
+        <nav class="flex items-center gap-2 text-xs text-slate-400 mb-5">
+            <a href="/" class="hover:text-brand-600 transition-colors">Home</a>
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            <a href="#" class="hover:text-brand-600 transition-colors">Novels</a>
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            <span class="text-slate-600 font-medium truncate" th:text="${novelTitle}">The Legendary Mechanic</span>
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            <span class="text-brand-600 font-medium">Chapters</span>
+        </nav>
+
+        <!-- ===== NOVEL INFO CARD ===== -->
+        <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 sm:p-6 mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-start gap-4 min-w-0">
+                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-500 to-accent-500 flex items-center justify-center text-white text-lg font-bold shadow-sm flex-shrink-0">
+                        <span th:text="${#strings.substring(novelTitle, 0, 2).toUpperCase()}">TL</span>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="text-lg sm:text-xl font-bold text-slate-800 truncate" th:text="${novelTitle}">The Legendary Mechanic</h1>
+                        <div class="flex items-center gap-3 mt-1 text-sm text-slate-400">
+                            <span th:text="'by ' + ${author}">by Peppa</span>
+                            <span class="text-slate-200">|</span>
+                            <span th:text="${#numbers.formatInteger(totalChapters, 0, 'COMMA')} + ' chapters'">1,487 chapters</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Sort Toggle -->
+                <div class="flex items-center bg-slate-100 rounded-lg p-0.5 flex-shrink-0">
+                    <button onclick="setSort('asc')" id="sortAsc"
+                            class="sort-btn active px-3 py-1.5 rounded-md text-xs font-medium text-brand-700 border border-transparent">
+                        <span class="flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"/></svg>
+                            Oldest First
+                        </span>
+                    </button>
+                    <button onclick="setSort('desc')" id="sortDesc"
+                            class="sort-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-500 border border-transparent">
+                        <span class="flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h9m4-4l4 4m0 0l4-4m-4 4v-12"/></svg>
+                            Newest First
+                        </span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Search -->
+            <div class="relative mt-4 max-w-md">
+                <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <input type="text" id="chapterSearch" oninput="filterChapters()" placeholder="Search by chapter number or keyword (e.g. 'Vol 2', 'Chapter 50')..."
+                       class="search-input w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-lg bg-slate-50 text-slate-600 placeholder-slate-400 transition-all focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-400">
+            </div>
+        </div>
+
+        <!-- ===== CHAPTER GRID ===== -->
+        <div class="chapter-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3" id="chapterGrid">
+            <a th:each="ch : ${chapters}"
+               th:href="'/reader?chapter=' + ${ch.number}"
+               class="chapter-link flex items-center justify-between px-4 py-3 rounded-xl bg-white border border-slate-100 shadow-sm"
+               th:attr="data-chapter=${ch.number}, data-search=${ch.title.toLowerCase() + ' ' + ch.number + ' ' + ch.slug}">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-8 h-8 rounded-lg bg-slate-50 flex items-center justify-center text-xs font-mono font-semibold text-slate-400 border border-slate-200 flex-shrink-0"
+                          th:text="${ch.number}">1</span>
+                    <div class="min-w-0">
+                        <p class="chapter-title text-sm font-medium text-slate-700 truncate transition-colors" th:text="${ch.title}">Chapter 1: The Awakening</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5" th:text="${ch.date}">2025-01-01</p>
+                    </div>
+                </div>
+                <svg class="w-4 h-4 text-slate-300 flex-shrink-0 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            </a>
+        </div>
+
+        <!-- ===== PAGINATION ===== -->
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mt-8 pt-6 border-t border-slate-200">
+            <p class="text-xs text-slate-400">
+                Showing <span class="font-medium text-slate-600" id="showingStart">1</span>
+                – <span class="font-medium text-slate-600" id="showingEnd">200</span>
+                of <span class="font-medium text-slate-600" th:text="${#numbers.formatInteger(totalChapters, 0, 'COMMA')}">1,487</span> chapters
+            </p>
+            <div class="flex items-center gap-1.5" id="pagination">
+                <button onclick="goToPage(1)" class="page-btn disabled w-8 h-8 flex items-center justify-center rounded-lg border border-slate-200 text-xs font-medium text-slate-500">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                </button>
+                <button onclick="goToPage(1)" class="page-btn active w-8 h-8 flex items-center justify-center rounded-lg border text-xs font-medium">1</button>
+                <button onclick="goToPage(2)" class="page-btn w-8 h-8 flex items-center justify-center rounded-lg border border-slate-200 text-xs font-medium text-slate-500">2</button>
+                <button onclick="goToPage(3)" class="page-btn w-8 h-8 flex items-center justify-center rounded-lg border border-slate-200 text-xs font-medium text-slate-500">3</button>
+                <span class="text-xs text-slate-300 px-1">...</span>
+                <button onclick="goToPage(15)" class="page-btn w-8 h-8 flex items-center justify-center rounded-lg border border-slate-200 text-xs font-medium text-slate-500">15</button>
+                <button onclick="goToPage(2)" class="page-btn w-8 h-8 flex items-center justify-center rounded-lg border border-slate-200 text-xs font-medium text-slate-500">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- ===== LOAD MORE (mobile fallback) ===== -->
+        <div id="loadMoreContainer" class="mt-6 text-center sm:hidden">
+            <button onclick="loadMore()"
+                    class="px-6 py-3 bg-white border border-slate-200 rounded-xl text-sm font-medium text-brand-600 hover:bg-brand-50 hover:border-brand-200 transition-all shadow-sm">
+                <span class="flex items-center gap-2 justify-center">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                    Load More Chapters
+                </span>
+            </button>
+        </div>
+    </div>
+
+<script>
+    let currentSort = 'asc';
+    let currentPage = 1;
+    const perPage = 200;
+    const allChapters = document.querySelectorAll('#chapterGrid > a');
+
+    // ===== SORT TOGGLE =====
+    function setSort(dir) {
+        currentSort = dir;
+        document.querySelectorAll('.sort-btn').forEach(function(btn) {
+            btn.classList.remove('active');
+            btn.className = 'sort-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-500 border border-transparent';
+        });
+        const active = document.getElementById(dir === 'asc' ? 'sortAsc' : 'sortDesc');
+        if (active) {
+            active.classList.add('active');
+            active.className = 'sort-btn active px-3 py-1.5 rounded-md text-xs font-medium text-brand-700 border border-brand-300';
+        }
+        // Reverse the grid
+        const grid = document.getElementById('chapterGrid');
+        const items = Array.from(grid.children);
+        items.reverse();
+        items.forEach(function(item) { grid.appendChild(item); });
+        // Re-apply filter
+        filterChapters();
+    }
+
+    // ===== SEARCH / FILTER =====
+    function filterChapters() {
+        const q = document.getElementById('chapterSearch').value.toLowerCase().trim();
+        const grid = document.getElementById('chapterGrid');
+        const items = Array.from(grid.children);
+        let visible = 0;
+
+        items.forEach(function(el, index) {
+            const searchData = (el.getAttribute('data-search') || '').toLowerCase();
+            if (!q || searchData.includes(q)) {
+                el.style.display = '';
+                el.style.order = currentSort === 'asc' ? index : (items.length - 1 - index);
+                visible++;
+            } else {
+                el.style.display = 'none';
+            }
+        });
+
+        document.getElementById('showingStart').textContent = visible > 0 ? 1 : 0;
+        document.getElementById('showingEnd').textContent = visible;
+    }
+
+    // ===== PAGINATION (simulated) =====
+    function goToPage(page) {
+        currentPage = page;
+        document.querySelectorAll('.page-btn').forEach(function(btn) {
+            const text = btn.textContent.trim();
+            if (text === String(page)) {
+                btn.className = 'page-btn active w-8 h-8 flex items-center justify-center rounded-lg border text-xs font-medium';
+            } else if (text !== '' && !isNaN(text) && text !== '...') {
+                btn.className = 'page-btn w-8 h-8 flex items-center justify-center rounded-lg border border-slate-200 text-xs font-medium text-slate-500';
+            }
+        });
+        // Scroll to top of grid
+        document.getElementById('chapterGrid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // ===== LOAD MORE =====
+    let loadedAll = false;
+    function loadMore() {
+        if (loadedAll) return;
+        // Simulate loading more chapters (in real app, fetch next page)
+        loadedAll = true;
+        const btn = document.querySelector('#loadMoreContainer button');
+        btn.innerHTML = '<span class="flex items-center gap-2 justify-center"><svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg> Loading...</span>';
+        setTimeout(function() {
+            btn.textContent = 'All chapters loaded';
+            btn.disabled = true;
+            btn.className = 'px-6 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-400 cursor-not-allowed';
+        }, 1000);
+    }
+</script>
+
+</body>
+</html>

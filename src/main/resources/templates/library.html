@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Library - NovelVerse</title>
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {50: '#eef2ff',100: '#e0e7ff',200: '#c7d2fe',300: '#a5b4fc',400: '#818cf8',500: '#6366f1',600: '#4f46e5',700: '#4338ca',800: '#3730a3',900: '#312e81',950: '#1e1b4b'},
+                        accent: {50: '#f5f3ff',100: '#ede9fe',200: '#ddd6fe',300: '#c4b5fd',400: '#a78bfa',500: '#8b5cf6',600: '#7c3aed',700: '#6d28d9',800: '#5b21b6',900: '#4c1d95',950: '#2e1065'},
+                    },
+                    fontFamily: {sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']},
+                }
+            }
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f8fafc; }
+
+        .tab-btn { transition: all 0.3s ease; cursor: pointer; }
+        .tab-btn:hover { background: #f1f5f9; }
+        .tab-btn.active { background: #eef2ff; color: #4f46e5; box-shadow: 0 1px 3px rgba(99,102,241,0.1); }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeSlideIn 0.4s ease-out; }
+        @keyframes fadeSlideIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+        .book-card { transition: all 0.35s ease; background: white; }
+        .book-card:hover { transform: translateY(-6px); box-shadow: 0 20px 40px -12px rgba(0,0,0,0.12); }
+        .book-card:hover .cover-img { transform: scale(1.08); }
+        .book-card:hover .remove-btn { opacity: 1; transform: translateY(0); }
+
+        .cover-img { transition: transform 0.5s ease; }
+        .cover-wrap { overflow: hidden; }
+
+        .remove-btn { transition: all 0.3s ease; opacity: 0; transform: translateY(4px); }
+
+        .progress-fill { transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        .history-row { transition: all 0.25s ease; }
+        .history-row:hover { background: #f8fafc; transform: translateX(3px); }
+
+        .timeline-dot { transition: all 0.3s ease; }
+
+        .continue-btn { transition: all 0.25s ease; }
+        .continue-btn:hover { transform: translateX(2px); box-shadow: 0 4px 12px rgba(99,102,241,0.3); }
+
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 3px; }
+
+        @media (max-width: 640px) {
+            .book-grid { grid-template-columns: repeat(2, 1fr) !important; }
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen">
+
+<header th:replace="~{fragments/header :: header(activePage='library')}"></header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-6 sm:pb-8">
+
+        <!-- ===== HEADER + TABS ===== -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-8">
+            <div>
+                <h1 class="text-2xl sm:text-3xl font-bold text-slate-800">My Personal Library</h1>
+                <p class="text-sm text-slate-400 mt-1">Your collection of stories and reading journey</p>
+            </div>
+            <div class="flex items-center bg-slate-100 rounded-xl p-1 gap-1 shadow-inner">
+                <button onclick="switchTab('bookmarks')" id="tabBookmarksBtn"
+                        class="tab-btn active flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-brand-700">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+                    Bookmarked Stories
+                    <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[11px] font-bold rounded-full bg-brand-200 text-brand-700" th:text="${bookmarkCount}">9</span>
+                </button>
+                <button onclick="switchTab('history')" id="tabHistoryBtn"
+                        class="tab-btn flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-slate-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    Reading History
+                </button>
+            </div>
+        </div>
+
+        <!-- ===== TAB 1: BOOKMARKED STORIES ===== -->
+        <div id="tabBookmarks" class="tab-content active">
+            <div class="book-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
+                <div th:each="bm : ${bookmarks}" class="book-card rounded-2xl border border-slate-100 shadow-sm overflow-hidden" th:attr="data-novel-id=${bm.id}">
+                    <!-- Cover -->
+                    <div class="cover-wrap relative aspect-[3/4] bg-slate-100">
+                         <img th:src="@{'/images/' + ${bm.coverUrl}}" th:alt="${bm.title}"
+                             class="cover-img w-full h-full object-cover">
+                        <!-- Gradient overlay -->
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none"></div>
+                        <!-- Category badge -->
+                        <span class="absolute top-2.5 left-2.5 px-2 py-0.5 text-[10px] font-semibold text-white bg-black/40 backdrop-blur-sm rounded-full" th:text="${bm.category}">Sci-fi</span>
+                        <!-- Remove button (hidden, appears on hover) -->
+                        <button onclick="removeBookmark(this)"
+                                class="remove-btn absolute top-2.5 right-2.5 w-7 h-7 flex items-center justify-center rounded-full bg-white/90 backdrop-blur-sm text-red-500 hover:bg-red-500 hover:text-white shadow-md transition-all">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+                    <!-- Info -->
+                    <div class="p-3.5">
+                        <h3 class="text-sm font-bold text-slate-800 leading-tight line-clamp-2" th:text="${bm.title}">Title</h3>
+                        <p class="text-xs text-slate-400 mt-1" th:text="${bm.author}">Author</p>
+                        <!-- Progress -->
+                        <div class="mt-2.5 flex items-center gap-2">
+                            <div class="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                                <div class="h-full rounded-full bg-gradient-to-r from-brand-500 to-brand-400"
+                                     th:style="'width: ' + (${bm.totalChapters} > 0 ? (${bm.readChapters} * 100 / ${bm.totalChapters}) : 0) + '%'">
+                                </div>
+                            </div>
+                            <span class="text-[11px] text-slate-400 font-medium whitespace-nowrap"
+                                  th:text="'Read ' + ${bm.readChapters} + '/' + ${bm.totalChapters}">
+                                Read 45/120
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== TAB 2: READING HISTORY ===== -->
+        <div id="tabHistory" class="tab-content">
+            <!-- Today -->
+            <div class="mb-8">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center">
+                        <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                    <h2 class="text-base font-bold text-slate-800">Today</h2>
+                    <div class="flex-1 h-px bg-slate-200"></div>
+                </div>
+                <div class="space-y-3">
+                    <div th:each="h : ${history}" th:if="${h.date == 'Today'}"
+                         class="history-row flex items-center gap-4 bg-white rounded-2xl border border-slate-100 shadow-sm p-4" th:attr="data-chapter-id=${h.chapterId}, data-novel-id=${h.novelId}">
+                        <!-- Thumbnail -->
+                        <div class="w-14 h-[72px] rounded-xl overflow-hidden bg-slate-100 flex-shrink-0 shadow-sm">
+                            <img th:src="@{'/images/' + ${h.coverUrl}}" alt="" class="w-full h-full object-cover">
+                        </div>
+                        <!-- Info -->
+                        <div class="flex-1 min-w-0">
+                            <h4 class="text-sm font-bold text-slate-800 truncate" th:text="${h.title}">Title</h4>
+                            <p class="text-xs text-slate-400 mt-0.5 truncate" th:text="${h.chapter}">Chapter</p>
+                            <!-- Progress bar -->
+                            <div class="mt-2 flex items-center gap-2">
+                                <div class="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                                    <div class="progress-fill h-full rounded-full bg-gradient-to-r from-brand-500 to-accent-500"
+                                         th:style="'width: ' + ${h.progress} + '%'">
+                                    </div>
+                                </div>
+                                <span class="text-[11px] text-slate-400 font-medium w-9 text-right" th:text="${h.progress} + '%'">72%</span>
+                            </div>
+                        </div>
+                        <!-- Continue -->
+                        <a th:href="${h.chapterId} ? @{/reader(chapterId=${h.chapterId})} : @{/reader(novelId=${h.novelId})}"
+                           class="continue-btn flex-shrink-0 px-4 py-2 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 text-white text-xs font-semibold rounded-xl shadow-md shadow-brand-600/20 transition-all">
+                            Continue Reading
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Yesterday -->
+            <div class="mb-8">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-8 h-8 rounded-xl bg-amber-50 flex items-center justify-center">
+                        <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                    <h2 class="text-base font-bold text-slate-800">Yesterday</h2>
+                    <div class="flex-1 h-px bg-slate-200"></div>
+                </div>
+                <div class="space-y-3">
+                    <div th:each="h : ${history}" th:if="${h.date == 'Yesterday'}"
+                         class="history-row flex items-center gap-4 bg-white rounded-2xl border border-slate-100 shadow-sm p-4" th:attr="data-chapter-id=${h.chapterId}, data-novel-id=${h.novelId}">
+                        <div class="w-14 h-[72px] rounded-xl overflow-hidden bg-slate-100 flex-shrink-0 shadow-sm">
+                            <img th:src="@{'/images/' + ${h.coverUrl}}" alt="" class="w-full h-full object-cover">
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h4 class="text-sm font-bold text-slate-800 truncate" th:text="${h.title}">Title</h4>
+                            <p class="text-xs text-slate-400 mt-0.5 truncate" th:text="${h.chapter}">Chapter</p>
+                            <div class="mt-2 flex items-center gap-2">
+                                <div class="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                                    <div class="progress-fill h-full rounded-full bg-gradient-to-r from-brand-500 to-accent-500"
+                                         th:style="'width: ' + ${h.progress} + '%'">
+                                    </div>
+                                </div>
+                                <span class="text-[11px] text-slate-400 font-medium w-9 text-right" th:text="${h.progress} + '%'">72%</span>
+                            </div>
+                        </div>
+                        <a th:href="${h.chapterId} ? @{/reader(chapterId=${h.chapterId})} : @{/reader(novelId=${h.novelId})}"
+                           class="continue-btn flex-shrink-0 px-4 py-2 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 text-white text-xs font-semibold rounded-xl shadow-md shadow-brand-600/20 transition-all">
+                            Continue Reading
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Last Week -->
+            <div>
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-8 h-8 rounded-xl bg-slate-50 flex items-center justify-center">
+                        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    </div>
+                    <h2 class="text-base font-bold text-slate-800">Last Week</h2>
+                    <div class="flex-1 h-px bg-slate-200"></div>
+                </div>
+                <div class="space-y-3">
+                    <div th:each="h : ${history}" th:if="${h.date == 'Last Week'}"
+                         class="history-row flex items-center gap-4 bg-white rounded-2xl border border-slate-100 shadow-sm p-4" th:attr="data-chapter-id=${h.chapterId}, data-novel-id=${h.novelId}">
+                        <div class="w-14 h-[72px] rounded-xl overflow-hidden bg-slate-100 flex-shrink-0 shadow-sm">
+                            <img th:src="@{'/images/' + ${h.coverUrl}}" alt="" class="w-full h-full object-cover">
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h4 class="text-sm font-bold text-slate-800 truncate" th:text="${h.title}">Title</h4>
+                            <p class="text-xs text-slate-400 mt-0.5 truncate" th:text="${h.chapter}">Chapter</p>
+                            <div class="mt-2 flex items-center gap-2">
+                                <div class="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                                    <div class="progress-fill h-full rounded-full bg-gradient-to-r from-brand-500 to-accent-500"
+                                         th:style="'width: ' + ${h.progress} + '%'">
+                                    </div>
+                                </div>
+                                <span class="text-[11px] text-slate-400 font-medium w-9 text-right" th:text="${h.progress} + '%'">72%</span>
+                            </div>
+                        </div>
+                        <a th:href="${h.chapterId} ? @{/reader(chapterId=${h.chapterId})} : @{/reader(novelId=${h.novelId})}"
+                           class="continue-btn flex-shrink-0 px-4 py-2 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 text-white text-xs font-semibold rounded-xl shadow-md shadow-brand-600/20 transition-all">
+                            Continue Reading
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+<script>
+    function getCsrfHeaders() {
+        var token = document.querySelector('meta[name="_csrf"]') ? document.querySelector('meta[name="_csrf"]').content : null;
+        var header = document.querySelector('meta[name="_csrf_header"]') ? document.querySelector('meta[name="_csrf_header"]').content : null;
+        var headers = { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' };
+        if (token && header) headers[header] = token;
+        return headers;
+    }
+
+    function switchTab(tab) {
+        document.querySelectorAll('.tab-content').forEach(function(el) { el.classList.remove('active'); });
+        document.querySelectorAll('.tab-btn').forEach(function(el) {
+            el.classList.remove('active');
+            el.className = 'tab-btn flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-slate-500';
+        });
+        document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+        const btn = document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1) + 'Btn');
+        if (btn) {
+            btn.classList.add('active');
+            btn.className = 'tab-btn active flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-brand-700';
+        }
+    }
+
+    function removeBookmark(btn) {
+        var card = btn.closest('.book-card');
+        var novelId = card.getAttribute('data-novel-id');
+        if (!novelId) {
+            // Fallback: just remove visually
+            card.style.transition = 'all 0.4s ease';
+            card.style.opacity = '0';
+            card.style.transform = 'scale(0.9)';
+            setTimeout(function() { card.remove(); updateCount(); }, 400);
+            return;
+        }
+
+        fetch('/library/bookmark/remove', {
+            method: 'POST',
+            headers: getCsrfHeaders(),
+            body: 'novelId=' + novelId
+        }).then(function(response) {
+            return response.json();
+        }).then(function(data) {
+            if (data.success) {
+                card.style.transition = 'all 0.4s ease';
+                card.style.opacity = '0';
+                card.style.transform = 'scale(0.9)';
+                setTimeout(function() { card.remove(); updateCount(); }, 400);
+            }
+        }).catch(function() {
+            card.style.transition = 'all 0.4s ease';
+            card.style.opacity = '0';
+            card.style.transform = 'scale(0.9)';
+            setTimeout(function() { card.remove(); updateCount(); }, 400);
+        });
+    }
+
+    function updateCount() {
+        var count = document.querySelectorAll('#tabBookmarks .book-card').length;
+        var badge = document.querySelector('#tabBookmarksBtn .rounded-full');
+        if (badge) badge.textContent = count;
+        if (count === 0) {
+            var grid = document.querySelector('#tabBookmarks .book-grid');
+            if (grid) {
+                grid.innerHTML = '<div class="col-span-full text-center py-12"><p class="text-sm text-slate-400">No bookmarked novels yet.</p></div>';
+            }
+        }
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management - Admin | NovelVerse</title>
+    <meta th:if="${_csrf != null}" name="_csrf" th:content="${_csrf.token}"/>
+    <meta th:if="${_csrf != null}" name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {50: '#eef2ff',100: '#e0e7ff',200: '#c7d2fe',300: '#a5b4fc',400: '#818cf8',500: '#6366f1',600: '#4f46e5',700: '#4338ca',800: '#3730a3',900: '#312e81',950: '#1e1b4b'},
+                        accent: {50: '#f5f3ff',100: '#ede9fe',200: '#ddd6fe',300: '#c4b5fd',400: '#a78bfa',500: '#8b5cf6',600: '#7c3aed',700: '#6d28d9',800: '#5b21b6',900: '#4c1d95',950: '#2e1065'},
+                    },
+                    fontFamily: {sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']},
+                }
+            }
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f1f5f9; }
+
+        .stat-card { transition: all 0.25s ease; }
+        .stat-card:hover { transform: translateY(-2px); }
+
+        .user-row { transition: all 0.15s ease; }
+        .user-row:hover { background: #f8fafc; }
+
+        .action-btn { transition: all 0.2s ease; cursor: pointer; }
+        .action-btn:active { transform: scale(0.93); }
+
+        .toast-enter { animation: toastSlide 0.35s ease-out; }
+        @keyframes toastSlide { from { opacity: 0; transform: translateY(16px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+        .modal-overlay { transition: opacity 0.3s ease; }
+        .modal-box { transition: all 0.3s ease; }
+        .modal-box.closing { opacity: 0; transform: scale(0.95); }
+
+        .role-option { transition: all 0.2s ease; cursor: pointer; }
+        .role-option:hover { border-color: #6366f1; background: #f8faff; }
+        .role-option.selected { border-color: #6366f1; background: #eef2ff; }
+
+        .filter-input { transition: all 0.2s ease; }
+        .filter-input:focus { background: white; }
+
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 3px; }
+
+        @media (max-width: 768px) { .filter-bar { flex-direction: column; } }
+        @media (max-width: 1024px) { .hide-mobile { display: none; } }
+    </style>
+</head>
+<body class="antialiased flex h-screen overflow-hidden">
+
+    <div th:replace="~{fragments/admin-sidebar :: adminSidebar('users')}"></div>
+
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div th:replace="~{fragments/admin-navbar :: adminNavbar('User Management', 'Manage platform users, roles, and account statuses')}"></div>
+
+        <main class="main-scroll flex-1 overflow-y-auto">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ===== PAGE HEADER ===== -->
+        <div class="flex items-center justify-between mb-6 flex-wrap gap-4">
+            <div>
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-800">User Management</h1>
+                <p class="text-sm text-slate-400 mt-1">Manage platform users, roles, and account statuses</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-400">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 border border-brand-200 font-medium">
+                    <span th:text="${totalUsers}">10</span> total
+                </span>
+            </div>
+        </div>
+
+        <!-- ===== STATS CARDS ===== -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+            <div class="stat-card bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Users</p>
+                        <p class="text-2xl font-bold text-slate-800 mt-1" th:text="${totalUsers}">10</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-lg bg-brand-50 flex items-center justify-center">
+                        <svg class="w-5 h-5 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    </div>
+                </div>
+            </div>
+            <div class="stat-card bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Active</p>
+                        <p class="text-2xl font-bold text-emerald-700 mt-1" th:text="${activeUsers}">8</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-lg bg-emerald-50 flex items-center justify-center">
+                        <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                </div>
+            </div>
+            <div class="stat-card bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Suspended</p>
+                        <p class="text-2xl font-bold text-red-700 mt-1" th:text="${suspendedUsers}">2</p>
+                    </div>
+                    <div class="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center">
+                        <svg class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== FILTER BAR ===== -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm mb-4">
+            <div class="filter-bar px-5 py-4 flex items-center gap-3">
+                <div class="relative flex-1 min-w-0">
+                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <input type="text" id="searchInput" oninput="filterUsers()" placeholder="Search by name, username, or email..." class="filter-input w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-lg bg-slate-50 text-slate-600 placeholder-slate-400 transition-all focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-400">
+                </div>
+                <select id="roleFilter" onchange="filterUsers()" class="px-3 py-2 text-xs border border-slate-200 rounded-lg bg-slate-50 text-slate-600 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-400">
+                    <option value="">All Roles</option>
+                    <option value="Admin">Admin</option>
+                    <option value="Author">Author</option>
+                    <option value="Reader">Reader</option>
+                </select>
+                <select id="statusFilter" onchange="filterUsers()" class="px-3 py-2 text-xs border border-slate-200 rounded-lg bg-slate-50 text-slate-600 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-400">
+                    <option value="">All Status</option>
+                    <option value="Active">Active</option>
+                    <option value="Suspended">Suspended</option>
+                </select>
+                <span id="filterCount" class="text-xs text-slate-400 whitespace-nowrap" th:text="${totalUsers} + ' users'">10 users</span>
+            </div>
+        </div>
+
+        <!-- ===== USERS TABLE ===== -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-slate-100 bg-slate-50/50">
+                            <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-5 py-3.5">User</th>
+                            <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-5 py-3.5 hide-mobile">Email</th>
+                            <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-5 py-3.5">Role</th>
+                            <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-5 py-3.5 hide-mobile">Joined</th>
+                            <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wider px-5 py-3.5">Status</th>
+                            <th class="text-right text-xs font-medium text-slate-500 uppercase tracking-wider px-5 py-3.5">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-50" id="userTableBody">
+                        <tr th:each="u : ${users}" class="user-row" th:attr="data-role=${u.role}, data-status=${u.status}" th:id="'user-' + ${u.id}">
+                            <!-- Avatar + Username -->
+                            <td class="px-5 py-3.5">
+                                <div class="flex items-center gap-3">
+                                    <div class="relative flex-shrink-0">
+                                        <img th:src="${u.avatar}" alt="" class="w-9 h-9 rounded-full object-cover shadow-sm border border-slate-100">
+                                        <span th:classappend="${u.status == 'Active'} ? 'bg-emerald-500' : 'bg-red-400'"
+                                              class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ring-2 ring-white">
+                                        </span>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="text-sm font-semibold text-slate-800 truncate" th:text="${u.username}">username</p>
+                                        <p class="text-xs text-slate-400 truncate sm:hidden" th:text="${u.email}">email</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <!-- Email -->
+                            <td class="px-5 py-3.5 hide-mobile">
+                                <p class="text-sm text-slate-500 truncate max-w-[180px]" th:text="${u.email}">email</p>
+                            </td>
+                            <!-- Role Badge -->
+                            <td class="px-5 py-3.5">
+                                <span th:classappend="${u.role == 'Admin'} ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : (${u.role == 'Author'} ? 'bg-purple-50 text-purple-700 border-purple-200' : 'bg-slate-100 text-slate-600 border-slate-200')"
+                                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border">
+                                    <span th:classappend="${u.role == 'Admin'} ? 'bg-indigo-500' : (${u.role == 'Author'} ? 'bg-purple-500' : 'bg-slate-400')"
+                                          class="w-1.5 h-1.5 rounded-full">
+                                    </span>
+                                    <span th:text="${u.role}">Admin</span>
+                                </span>
+                            </td>
+                            <!-- Joined -->
+                            <td class="px-5 py-3.5 hide-mobile">
+                                <span class="text-sm text-slate-500 whitespace-nowrap" th:text="${#temporals.format(u.joined, 'MMM dd, yyyy')}">date</span>
+                            </td>
+                            <!-- Status Pill -->
+                            <td class="px-5 py-3.5">
+                                <span th:if="${u.status == 'Active'}"
+                                      th:id="'status-' + ${u.id}"
+                                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                    Active
+                                </span>
+                                <span th:unless="${u.status == 'Active'}"
+                                      th:id="'status-' + ${u.id}"
+                                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+                                    Suspended
+                                </span>
+                            </td>
+                            <!-- Actions -->
+                            <td class="px-5 py-3.5 text-right">
+                                <div class="flex items-center justify-end gap-1.5">
+                                    <!-- Edit Role -->
+                                    <button onclick="openRoleModal(${u.id}, '${u.role}')"
+                                            class="action-btn w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-brand-600 hover:bg-brand-50 transition-all"
+                                            title="Edit Role">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                    </button>
+                                    <!-- Lock/Unlock -->
+                                    <button th:attr="onclick='toggleLock(' + ${u.id} + ')'"
+                                            th:classappend="${u.locked} ? 'text-red-500 hover:bg-red-50' : 'text-slate-400 hover:text-amber-600 hover:bg-amber-50'"
+                                            class="action-btn w-8 h-8 flex items-center justify-center rounded-lg transition-all"
+                                            th:title="${u.locked} ? 'Unlock Account' : 'Lock Account'">
+                                        <svg th:if="${u.locked}" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>
+                                        <svg th:unless="${u.locked}" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="px-5 py-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+                <span>Showing <span id="showingCount" th:text="${totalUsers}">10</span> users</span>
+                <div class="flex items-center gap-2">
+                    <button class="px-3 py-1.5 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors disabled:opacity-40" disabled>Previous</button>
+                    <button class="px-3 py-1.5 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors">Next</button>
+                </div>
+            </div>
+        </div>
+        </div>
+    </main>
+</div>
+
+    <!-- ===== EDIT ROLE MODAL ===== -->
+    <div id="roleOverlay" class="modal-overlay fixed inset-0 bg-black/40 z-50 hidden" onclick="closeRoleModal()"></div>
+    <div id="roleModal" class="modal-box fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-white rounded-2xl shadow-2xl border border-slate-200 w-[90vw] max-w-sm hidden p-6">
+        <div class="flex items-center justify-between mb-5">
+            <div>
+                <h3 class="text-base font-bold text-slate-800">Edit User Role</h3>
+                <p class="text-xs text-slate-400 mt-0.5" id="roleModalUser">Update role for user</p>
+            </div>
+            <button onclick="closeRoleModal()" class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <input type="hidden" id="roleUserId">
+        <div class="space-y-2.5">
+            <div class="role-option selected flex items-center gap-3 p-3.5 rounded-xl border-2 border-brand-300 bg-brand-50" onclick="selectRole('Admin')" data-role="Admin">
+                <div class="w-9 h-9 rounded-lg bg-indigo-100 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                </div>
+                <div class="flex-1">
+                    <p class="text-sm font-semibold text-slate-800">Admin</p>
+                    <p class="text-xs text-slate-400">Full platform access and configuration</p>
+                </div>
+                <svg class="w-5 h-5 text-brand-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+            </div>
+            <div class="role-option flex items-center gap-3 p-3.5 rounded-xl border-2 border-slate-200" onclick="selectRole('Author')" data-role="Author">
+                <div class="w-9 h-9 rounded-lg bg-purple-100 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                </div>
+                <div class="flex-1">
+                    <p class="text-sm font-semibold text-slate-800">Author</p>
+                    <p class="text-xs text-slate-400">Can publish novels and chapters</p>
+                </div>
+                <svg class="w-5 h-5 text-transparent" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+            </div>
+            <div class="role-option flex items-center gap-3 p-3.5 rounded-xl border-2 border-slate-200" onclick="selectRole('Reader')" data-role="Reader">
+                <div class="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                </div>
+                <div class="flex-1">
+                    <p class="text-sm font-semibold text-slate-800">Reader</p>
+                    <p class="text-xs text-slate-400">Read novels and interact with content</p>
+                </div>
+                <svg class="w-5 h-5 text-transparent" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+            </div>
+        </div>
+        <div class="flex gap-3 mt-6">
+            <button onclick="closeRoleModal()" class="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all">Cancel</button>
+            <button onclick="saveRole()" class="flex-1 px-4 py-2.5 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 text-white text-sm font-semibold rounded-xl shadow-md shadow-brand-600/20 transition-all hover:-translate-y-0.5">Save</button>
+        </div>
+    </div>
+
+    <!-- ===== CONFIRM MODAL ===== -->
+    <div id="confirmOverlay" class="modal-overlay fixed inset-0 bg-black/40 z-50 hidden" onclick="closeConfirm()"></div>
+    <div id="confirmBox" class="modal-box fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-white rounded-2xl shadow-2xl border border-slate-200 w-[90vw] max-w-sm hidden p-6">
+        <div id="confirmIcon" class="w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-4"></div>
+        <h3 id="confirmTitle" class="text-lg font-bold text-slate-800 text-center">Confirm</h3>
+        <p id="confirmDesc" class="text-sm text-slate-500 text-center mt-2 leading-relaxed">Are you sure?</p>
+        <div class="flex gap-3 mt-6">
+            <button onclick="closeConfirm()" class="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-all">Cancel</button>
+            <button id="confirmProceedBtn" onclick="proceedLockAction()" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-all shadow-md">Proceed</button>
+        </div>
+    </div>
+
+    <!-- ===== TOAST ===== -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 bg-slate-800 text-white text-sm font-medium px-5 py-3 rounded-xl shadow-2xl toast-enter hidden" style="min-width: 220px;">
+        <span id="toastIcon"></span>
+        <span id="toastMessage">Action completed</span>
+    </div>
+
+<script>
+    // ===== CSRF HELPERS =====
+    function getCsrfToken() {
+        const meta = document.querySelector('meta[name="_csrf"]');
+        return meta ? meta.content : '';
+    }
+    function getCsrfHeader() {
+        const meta = document.querySelector('meta[name="_csrf_header"]');
+        return meta ? meta.content : 'X-CSRF-TOKEN';
+    }
+    function getHeaders() {
+        const h = { 'Content-Type': 'application/json' };
+        const token = getCsrfToken();
+        if (token) h[getCsrfHeader()] = token;
+        return h;
+    }
+
+    // ===== PENDING LOCK ACTION =====
+    let pendingLockId = null;
+    let pendingLockAction = null;
+
+    // ===== USER FILTER =====
+    function filterUsers() {
+        const search = document.getElementById('searchInput').value.toLowerCase();
+        const role = document.getElementById('roleFilter').value;
+        const status = document.getElementById('statusFilter').value;
+        const rows = document.querySelectorAll('#userTableBody tr');
+        let visible = 0;
+
+        rows.forEach(function(row) {
+            const text = row.textContent.toLowerCase();
+            const rowRole = row.getAttribute('data-role');
+            const rowStatus = row.getAttribute('data-status');
+            const matchSearch = !search || text.includes(search);
+            const matchRole = !role || rowRole === role;
+            const matchStatus = !status || rowStatus === status;
+            if (matchSearch && matchRole && matchStatus) {
+                row.style.display = '';
+                visible++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+        document.getElementById('filterCount').textContent = visible + ' users';
+        document.getElementById('showingCount').textContent = visible;
+    }
+
+    // ===== ROLE MODAL =====
+    let selectedRole = 'Admin';
+    let roleUserId = null;
+
+    function openRoleModal(userId, currentRole) {
+        roleUserId = userId;
+        selectedRole = currentRole;
+        document.getElementById('roleUserId').value = userId;
+        document.getElementById('roleModalUser').textContent = 'Update role for user #' + userId;
+        // Reset all options
+        document.querySelectorAll('.role-option').forEach(function(opt) {
+            opt.classList.remove('selected', 'border-brand-300', 'bg-brand-50');
+            opt.classList.add('border-slate-200');
+            opt.querySelector('svg:last-child').classList.remove('text-brand-600');
+            opt.querySelector('svg:last-child').classList.add('text-transparent');
+        });
+        // Select current
+        const currentOpt = document.querySelector('.role-option[data-role="' + currentRole + '"]');
+        if (currentOpt) {
+            currentOpt.classList.add('selected', 'border-brand-300', 'bg-brand-50');
+            currentOpt.classList.remove('border-slate-200');
+            currentOpt.querySelector('svg:last-child').classList.remove('text-transparent');
+            currentOpt.querySelector('svg:last-child').classList.add('text-brand-600');
+        }
+        document.getElementById('roleOverlay').classList.remove('hidden');
+        document.getElementById('roleModal').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function selectRole(role) {
+        selectedRole = role;
+        document.querySelectorAll('.role-option').forEach(function(opt) {
+            opt.classList.remove('selected', 'border-brand-300', 'bg-brand-50');
+            opt.classList.add('border-slate-200');
+            opt.querySelector('svg:last-child').classList.remove('text-brand-600');
+            opt.querySelector('svg:last-child').classList.add('text-transparent');
+        });
+        const opt = document.querySelector('.role-option[data-role="' + role + '"]');
+        if (opt) {
+            opt.classList.add('selected', 'border-brand-300', 'bg-brand-50');
+            opt.classList.remove('border-slate-200');
+            opt.querySelector('svg:last-child').classList.remove('text-transparent');
+            opt.querySelector('svg:last-child').classList.add('text-brand-600');
+        }
+    }
+
+    function closeRoleModal() {
+        document.getElementById('roleOverlay').classList.add('hidden');
+        document.getElementById('roleModal').classList.add('hidden');
+        document.body.style.overflow = '';
+    }
+
+    function saveRole() {
+        if (!roleUserId) return;
+        const url = '/api/v1/admin/users/' + roleUserId + '/role';
+        const body = JSON.stringify({ role: selectedRole });
+        closeRoleModal();
+
+        fetch(url, { method: 'PUT', headers: getHeaders(), body: body })
+            .then(function(resp) { if (!resp.ok) throw new Error('Failed'); return resp.json(); })
+            .then(function() {
+                const row = document.getElementById('user-' + roleUserId);
+                if (row) {
+                    const badge = row.querySelector('td:nth-child(3) span');
+                    const colors = {
+                        Admin: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                        Author: 'bg-purple-50 text-purple-700 border-purple-200',
+                        Reader: 'bg-slate-100 text-slate-600 border-slate-200'
+                    };
+                    const dotColors = { Admin: 'bg-indigo-500', Author: 'bg-purple-500', Reader: 'bg-slate-400' };
+                    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ' + (colors[selectedRole] || colors.Reader);
+                    badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full ' + (dotColors[selectedRole] || dotColors.Reader) + '"></span> ' + selectedRole;
+                    row.setAttribute('data-role', selectedRole);
+                }
+                showToast('User #' + roleUserId + ' role updated to ' + selectedRole,
+                    '<svg class="w-4 h-4 text-brand-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>');
+            })
+            .catch(function() {
+                showToast('Failed to update role. Please try again.',
+                    '<svg class="w-4 h-4 text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>');
+            })
+            .finally(function() {
+                roleUserId = null;
+            });
+    }
+
+    // ===== LOCK / UNLOCK with confirmation =====
+    function toggleLock(userId) {
+        const row = document.getElementById('user-' + userId);
+        if (!row) return;
+        const isLocked = row.getAttribute('data-status') === 'Suspended';
+        pendingLockId = userId;
+        pendingLockAction = isLocked ? 'unlock' : 'lock';
+
+        const icon = document.getElementById('confirmIcon');
+        if (isLocked) {
+            icon.innerHTML = '<svg class="w-7 h-7 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>';
+            icon.className = 'w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-4 bg-amber-50';
+            document.getElementById('confirmTitle').textContent = 'Unlock Account';
+            document.getElementById('confirmDesc').textContent = 'This will restore full access for this user. Their account will be set to Active.';
+            const btn = document.getElementById('confirmProceedBtn');
+            btn.className = 'flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-all shadow-md bg-amber-600 hover:bg-amber-700';
+            btn.textContent = 'Unlock Account';
+        } else {
+            icon.innerHTML = '<svg class="w-7 h-7 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>';
+            icon.className = 'w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-4 bg-red-50';
+            document.getElementById('confirmTitle').textContent = 'Suspend Account';
+            document.getElementById('confirmDesc').textContent = 'This will suspend the user account. They will lose access until an admin unlocks it.';
+            const btn = document.getElementById('confirmProceedBtn');
+            btn.className = 'flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-all shadow-md bg-red-500 hover:bg-red-600';
+            btn.textContent = 'Suspend Account';
+        }
+        document.getElementById('confirmOverlay').classList.remove('hidden');
+        document.getElementById('confirmBox').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeConfirm() {
+        document.getElementById('confirmBox').classList.add('closing');
+        setTimeout(function() {
+            document.getElementById('confirmOverlay').classList.add('hidden');
+            document.getElementById('confirmBox').classList.add('hidden');
+            document.getElementById('confirmBox').classList.remove('closing');
+            document.body.style.overflow = '';
+        }, 200);
+    }
+
+    function proceedLockAction() {
+        if (!pendingLockId) return;
+        const row = document.getElementById('user-' + pendingLockId);
+        if (!row) return;
+        const isUnlock = pendingLockAction === 'unlock';
+        const url = isUnlock
+            ? '/api/v1/admin/users/' + pendingLockId + '/unlock'
+            : '/api/v1/admin/users/' + pendingLockId + '/suspend';
+
+        const btn = document.getElementById('confirmProceedBtn');
+        btn.disabled = true;
+        btn.textContent = isUnlock ? 'Unlocking...' : 'Suspending...';
+
+        fetch(url, { method: 'PUT', headers: getHeaders() })
+            .then(function(resp) { if (!resp.ok) throw new Error('Failed'); return resp.json(); })
+            .then(function() {
+                const statusBadge = document.getElementById('status-' + pendingLockId);
+                const lockBtn = row.querySelector('.action-btn[onclick*="toggleLock"]');
+                if (isUnlock) {
+                    statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                    statusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Active';
+                    lockBtn.className = 'action-btn w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-all';
+                    lockBtn.title = 'Lock Account';
+                    lockBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>';
+                    row.setAttribute('data-status', 'Active');
+                    showToast('User #' + pendingLockId + ' unlocked',
+                        '<svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>');
+                } else {
+                    statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200';
+                    statusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Suspended';
+                    lockBtn.className = 'action-btn w-8 h-8 flex items-center justify-center rounded-lg text-red-500 hover:bg-red-50 transition-all';
+                    lockBtn.title = 'Unlock Account';
+                    lockBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>';
+                    row.setAttribute('data-status', 'Suspended');
+                    showToast('User #' + pendingLockId + ' suspended',
+                        '<svg class="w-4 h-4 text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>');
+                }
+                closeConfirm();
+                pendingLockId = null;
+                pendingLockAction = null;
+            })
+            .catch(function() {
+                showToast('Action failed. Please try again.',
+                    '<svg class="w-4 h-4 text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>');
+            })
+            .finally(function() {
+                btn.disabled = false;
+                btn.textContent = isUnlock ? 'Unlock Account' : 'Suspend Account';
+            });
+    }
+
+    // ===== KEYBOARD =====
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            if (!document.getElementById('roleOverlay').classList.contains('hidden')) closeRoleModal();
+            if (!document.getElementById('confirmOverlay').classList.contains('hidden')) closeConfirm();
+        }
+    });
+
+    // ===== TOAST =====
+    function showToast(message, iconHtml) {
+        const toast = document.getElementById('toast');
+        const msg = document.getElementById('toastMessage');
+        const icon = document.getElementById('toastIcon');
+        msg.textContent = message;
+        icon.innerHTML = iconHtml || '';
+        toast.classList.remove('hidden');
+        toast.style.animation = 'none';
+        void toast.offsetHeight;
+        toast.style.animation = 'toastSlide 0.35s ease-out';
+        clearTimeout(window.toastTimeout);
+        window.toastTimeout = setTimeout(function() {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(8px)';
+            setTimeout(function() {
+                toast.classList.add('hidden');
+                toast.style.opacity = '1';
+                toast.style.transform = '';
+            }, 300);
+        }, 3000);
+    }
+</script>
+
+</body>
+</html>

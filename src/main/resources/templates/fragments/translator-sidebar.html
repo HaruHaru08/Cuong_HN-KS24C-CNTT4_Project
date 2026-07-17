@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- ===== TRANSLATOR SIDEBAR FRAGMENT ===== -->
+<nav th:fragment="translatorSidebar(activePage, novelCount)"
+     class="hidden lg:flex lg:flex-col w-64 bg-white border-r border-slate-200 shadow-sm flex-shrink-0">
+    <div class="flex items-center gap-3 px-6 h-16 border-b border-slate-100 flex-shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-600 flex items-center justify-center shadow-md">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/>
+            </svg>
+        </div>
+        <div>
+            <span class="text-base font-bold text-slate-800">NovelVerse</span>
+            <p class="text-[11px] text-slate-400 -mt-0.5">Translator Panel</p>
+        </div>
+    </div>
+    <nav class="flex-1 py-4 px-3 space-y-1 overflow-y-auto">
+        <a th:href="@{/translator/dashboard}"
+           th:classappend="${activePage == 'dashboard'} ? 'sidebar-link active text-slate-700' : 'sidebar-link text-slate-500'"
+           class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium">
+            <svg th:classappend="${activePage == 'dashboard'} ? 'text-emerald-600' : 'text-slate-400'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            Dashboard
+        </a>
+        <a th:href="@{/translator/novels}"
+           th:classappend="${activePage == 'novels'} ? 'sidebar-link active text-slate-700' : 'sidebar-link text-slate-500'"
+           class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium">
+            <svg th:classappend="${activePage == 'novels'} ? 'text-emerald-600' : 'text-slate-400'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            My Translations
+            <span th:if="${novelCount != null}" th:text="${novelCount}" class="ml-auto inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold">0</span>
+            <span th:if="${novelCount == null}" class="ml-auto inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold">0</span>
+        </a>
+        <a th:href="@{/translator/create-novel}"
+           th:classappend="${activePage == 'create'} ? 'sidebar-link active text-slate-700' : 'sidebar-link text-slate-500'"
+           class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium">
+            <svg th:classappend="${activePage == 'create'} ? 'text-emerald-600' : 'text-slate-400'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4v16m8-8H4"/></svg>
+            Add Translation
+        </a>
+        <a th:href="@{/translator/chapter-editor}"
+           th:classappend="${activePage == 'editor'} ? 'sidebar-link active text-slate-700' : 'sidebar-link text-slate-500'"
+           class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium">
+            <svg th:classappend="${activePage == 'editor'} ? 'text-emerald-600' : 'text-slate-400'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            Chapter Editor
+        </a>
+        <a th:href="@{/profile}"
+           th:classappend="${activePage == 'settings'} ? 'sidebar-link active text-slate-700' : 'sidebar-link text-slate-500'"
+           class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium">
+            <svg th:classappend="${activePage == 'settings'} ? 'text-emerald-600' : 'text-slate-400'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            Settings
+        </a>
+    </nav>
+    <div class="px-4 py-4 border-t border-slate-100 flex-shrink-0">
+        <div class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-slate-50">
+            <div class="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white text-xs font-bold shadow-sm">D</div>
+            <div class="min-w-0">
+                <p class="text-sm font-medium text-slate-700 truncate">Translator</p>
+                <p class="text-[11px] text-slate-400 truncate">translator@novelverse.com</p>
+            </div>
+            <form th:action="@{/logout}" method="post" class="inline">
+                <button type="submit" class="ml-auto w-6 h-6 flex items-center justify-center rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-all">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                </button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<!-- ===== MOBILE SIDEBAR OVERLAY ===== -->
+<div id="mobileOverlay" class="fixed inset-0 z-40 bg-black/50 hidden lg:hidden" onclick="toggleMobileSidebar()"></div>
+<aside id="mobileSidebar" class="mobile-sidebar fixed top-0 left-0 z-50 w-72 h-full bg-white border-r border-slate-200 -translate-x-full lg:hidden">
+    <div class="flex items-center justify-between px-6 h-16 border-b border-slate-100">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-600 flex items-center justify-center shadow-md">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg>
+            </div>
+            <span class="text-base font-bold text-slate-800">NovelVerse</span>
+        </div>
+        <button onclick="toggleMobileSidebar()" class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+    </div>
+    <nav class="flex-1 py-4 px-3 space-y-1">
+        <a th:href="@{/translator/dashboard}"
+           th:classappend="${activePage == 'dashboard'} ? 'sidebar-link active' : ''"
+           class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-500">Dashboard</a>
+        <a th:href="@{/translator/novels}"
+           th:classappend="${activePage == 'novels'} ? 'sidebar-link active' : ''"
+           class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-500">My Translations</a>
+        <a th:href="@{/translator/create-novel}"
+           th:classappend="${activePage == 'create'} ? 'sidebar-link active' : ''"
+           class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-500">Add Translation</a>
+        <a th:href="@{/translator/chapter-editor}"
+           th:classappend="${activePage == 'editor'} ? 'sidebar-link active' : ''"
+           class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-500">Chapter Editor</a>
+        <a th:href="@{/profile}"
+           th:classappend="${activePage == 'settings'} ? 'sidebar-link active' : ''"
+           class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-500">Settings</a>
+    </nav>
+</aside>
+
+<script>
+    function toggleMobileSidebar() {
+        const sidebar = document.getElementById('mobileSidebar');
+        const overlay = document.getElementById('mobileOverlay');
+        const isOpen = !sidebar.classList.contains('-translate-x-full');
+        if (isOpen) {
+            sidebar.classList.add('-translate-x-full');
+            overlay.classList.add('hidden');
+            document.body.style.overflow = '';
+        } else {
+            sidebar.classList.remove('-translate-x-full');
+            overlay.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            const sidebar = document.getElementById('mobileSidebar');
+            if (!sidebar.classList.contains('-translate-x-full')) {
+                toggleMobileSidebar();
+            }
+        }
+    });
+</script>
+</body>
+</html>

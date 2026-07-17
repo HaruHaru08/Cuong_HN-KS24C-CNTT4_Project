@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- ===== SIDEBAR FRAGMENT ===== -->
+<nav th:fragment="adminSidebar(activePage)"
+     class="sidebar-desktop w-64 bg-slate-900 flex-shrink-0 flex flex-col h-full">
+    <!-- Brand -->
+    <div class="flex items-center gap-3 px-6 h-16 border-b border-slate-800 flex-shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-accent-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        </div>
+        <div>
+            <span class="text-base font-bold text-white">NovelVerse</span>
+            <p class="text-[10px] text-slate-400 font-medium tracking-wider uppercase">Admin Panel</p>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="flex-1 py-4 px-3 space-y-0.5 overflow-y-auto">
+        <p class="px-4 pb-2 text-[10px] font-semibold text-slate-500 uppercase tracking-widest">Main Menu</p>
+        <a th:href="@{/admin/dashboard}"
+           th:classappend="${activePage == 'dashboard'} ? 'sidebar-link active text-slate-200' : 'sidebar-link text-slate-400'"
+           class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium">
+            <svg th:classappend="${activePage == 'dashboard'} ? 'text-brand-400' : 'text-slate-500'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            Dashboard
+        </a>
+        <a th:href="@{/admin/approval}"
+           th:classappend="${activePage == 'approval'} ? 'sidebar-link active text-slate-200' : 'sidebar-link text-slate-400'"
+           class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium">
+            <svg th:classappend="${activePage == 'approval'} ? 'text-brand-400' : 'text-slate-500'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Content Approval
+        </a>
+        <a th:href="@{/admin/reports}"
+           th:classappend="${activePage == 'reports'} ? 'sidebar-link active text-slate-200' : 'sidebar-link text-slate-400'"
+           class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium">
+            <svg th:classappend="${activePage == 'reports'} ? 'text-brand-400' : 'text-slate-500'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 21l4-4V5a2 2 0 012-2h4a2 2 0 012 2v12l4 4"/></svg>
+            Abuse Reports
+        </a>
+        <a th:href="@{/admin/users}"
+           th:classappend="${activePage == 'users'} ? 'sidebar-link active text-slate-200' : 'sidebar-link text-slate-400'"
+           class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium">
+            <svg th:classappend="${activePage == 'users'} ? 'text-brand-400' : 'text-slate-500'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            User Management
+        </a>
+        <a th:href="@{/admin/genres}"
+           th:classappend="${activePage == 'genres'} ? 'sidebar-link active text-slate-200' : 'sidebar-link text-slate-400'"
+           class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium">
+            <svg th:classappend="${activePage == 'genres'} ? 'text-brand-400' : 'text-slate-500'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            Genre Settings
+        </a>
+    </div>
+
+    <!-- Bottom section -->
+    <div class="px-4 py-4 border-t border-slate-800 flex-shrink-0">
+        <div class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-slate-800/60">
+            <div class="w-8 h-8 rounded-full bg-gradient-to-br from-brand-400 to-accent-500 flex items-center justify-center text-white text-xs font-bold shadow-sm">A</div>
+            <div class="min-w-0">
+                <p class="text-sm font-medium text-slate-200 truncate">Admin</p>
+                <p class="text-[11px] text-slate-400 truncate">admin@novelverse.com</p>
+            </div>
+            <form th:action="@{/logout}" method="post" class="ml-auto">
+                <button type="submit" class="w-6 h-6 flex items-center justify-center rounded-md text-slate-500 hover:text-slate-300 hover:bg-slate-700 transition-all">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                </button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<!-- ===== MOBILE SIDEBAR OVERLAY ===== -->
+<div id="mobileOverlay" class="fixed inset-0 z-40 bg-black/50 hidden lg:hidden" onclick="toggleMobileSidebar()"></div>
+<aside id="mobileSidebar" class="mobile-sidebar fixed top-0 left-0 z-50 w-72 h-full bg-slate-900 -translate-x-full lg:hidden">
+    <div class="flex items-center justify-between px-6 h-16 border-b border-slate-800">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-accent-500 flex items-center justify-center shadow-lg">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            </div>
+            <span class="text-base font-bold text-white">NovelVerse</span>
+        </div>
+        <button onclick="toggleMobileSidebar()" class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+    </div>
+    <nav class="flex-1 py-4 px-3 space-y-0.5">
+        <a th:href="@{/admin/dashboard}"
+           th:classappend="${activePage == 'dashboard'} ? 'sidebar-link active' : ''"
+           class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-200">Dashboard</a>
+        <a th:href="@{/admin/approval}"
+           th:classappend="${activePage == 'approval'} ? 'sidebar-link active' : ''"
+           class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400">Content Approval</a>
+        <a th:href="@{/admin/reports}"
+           th:classappend="${activePage == 'reports'} ? 'sidebar-link active' : ''"
+           class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400">Abuse Reports</a>
+        <a th:href="@{/admin/users}"
+           th:classappend="${activePage == 'users'} ? 'sidebar-link active' : ''"
+           class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400">User Management</a>
+        <a th:href="@{/admin/genres}"
+           th:classappend="${activePage == 'genres'} ? 'sidebar-link active' : ''"
+           class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400">Genre Settings</a>
+    </nav>
+    <div class="px-4 py-4 border-t border-slate-800">
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-red-400 hover:bg-slate-800 transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                Đăng xuất
+            </button>
+        </form>
+    </div>
+</aside>
+
+<script>
+    function toggleMobileSidebar() {
+        const sidebar = document.getElementById('mobileSidebar');
+        const overlay = document.getElementById('mobileOverlay');
+        const isOpen = !sidebar.classList.contains('-translate-x-full');
+        if (isOpen) {
+            sidebar.classList.add('-translate-x-full');
+            overlay.classList.add('hidden');
+            document.body.style.overflow = '';
+        } else {
+            sidebar.classList.remove('-translate-x-full');
+            overlay.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            const sidebar = document.getElementById('mobileSidebar');
+            if (!sidebar.classList.contains('-translate-x-full')) {
+                toggleMobileSidebar();
+            }
+        }
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Translations - NovelVerse</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {50: '#eef2ff',100: '#e0e7ff',200: '#c7d2fe',300: '#a5b4fc',400: '#818cf8',500: '#6366f1',600: '#4f46e5',700: '#4338ca',800: '#3730a3',900: '#312e81',950: '#1e1b4b'},
+                        accent: {50: '#f5f3ff',100: '#ede9fe',200: '#ddd6fe',300: '#c4b5fd',400: '#a78bfa',500: '#8b5cf6',600: '#7c3aed',700: '#6d28d9',800: '#5b21b6',900: '#4c1d95',950: '#2e1065'},
+                    },
+                    fontFamily: {sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']},
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-out',
+                        'slide-up': 'slideUp 0.4s ease-out',
+                    },
+                    keyframes: {
+                        fadeIn: { '0%': { opacity: '0' }, '100%': { opacity: '1' } },
+                        slideUp: { '0%': { opacity: '0', transform: 'translateY(16px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } },
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f1f5f9; }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 3px; }
+
+        .sidebar-link { transition: all 0.2s ease; }
+        .sidebar-link:hover { background: rgba(16, 185, 129, 0.08); }
+        .sidebar-link.active { background: rgba(16, 185, 129, 0.12); color: #059669; }
+        .sidebar-link.active svg { color: #059669; }
+
+        .stat-card { transition: all 0.3s ease; }
+        .stat-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.08); }
+
+        .novel-grid-card { transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .novel-grid-card:hover { transform: translateY(-6px); box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.12); }
+
+        .cover-img { transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+        .novel-grid-card:hover .cover-img { transform: scale(1.08); }
+
+        .action-btn { transition: all 0.2s ease; opacity: 0; transform: translateY(8px); }
+        .novel-grid-card:hover .action-btn { opacity: 1; transform: translateY(0); }
+        .action-btn:hover { transform: translateY(-1px) !important; }
+        .action-btn-delay-1 { transition-delay: 0.05s; }
+        .action-btn-delay-2 { transition-delay: 0.10s; }
+        .action-btn-delay-3 { transition-delay: 0.15s; }
+
+        .card-overlay { background: linear-gradient(to top, rgba(15, 23, 42, 0.85) 0%, rgba(15, 23, 42, 0.4) 40%, transparent 70%); }
+    </style>
+</head>
+<body class="antialiased">
+
+<div class="flex h-screen overflow-hidden">
+    <!-- Sidebar -->
+    <div th:replace="~{fragments/translator-sidebar :: translatorSidebar('novels', ${novelCount})}"></div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col min-w-0">
+        <!-- Navbar -->
+        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm flex-shrink-0">
+            <div class="flex items-center justify-between px-4 sm:px-6 lg:px-8 h-16">
+                <div class="flex items-center gap-4">
+                    <button onclick="toggleMobileSidebar()" class="w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-all lg:hidden">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    </button>
+                    <div>
+                        <h1 class="text-base sm:text-lg font-bold text-slate-800">My Translations</h1>
+                        <p class="text-xs text-slate-400">Manage your translated novels</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button class="w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-all">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                        <span class="absolute top-1 right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-white"></span>
+                    </button>
+                    <div class="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white text-xs font-bold shadow-sm">D</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Scrollable Content -->
+        <main class="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
+            <!-- Page Actions -->
+            <div class="flex items-center justify-between mb-6 animate-fade-in">
+                <p class="text-sm text-slate-400">Manage your translated novels</p>
+                <a href="/translator/create-novel" class="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-emerald-600 via-emerald-600 to-teal-600 hover:from-emerald-700 hover:via-emerald-700 hover:to-teal-700 text-white text-sm font-semibold rounded-xl shadow-lg shadow-emerald-600/25 transition-all hover:-translate-y-0.5 hover:shadow-xl hover:shadow-emerald-600/30">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    Add Translation
+                </a>
+            </div>
+
+            <!-- Stats Row -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8 animate-fade-in">
+                <div class="stat-card bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
+                    <p class="text-2xl font-bold text-slate-800" th:text="${novelCount}">0</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Translated Works</p>
+                </div>
+                <div class="stat-card bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
+                    <p class="text-2xl font-bold text-slate-800" th:text="${#numbers.formatInteger(totalChapters, 0, 'COMMA')}">0</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Total Chapters</p>
+                </div>
+                <div class="stat-card bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
+                    <p class="text-2xl font-bold text-slate-800" th:text="${#numbers.formatInteger(totalViews, 0, 'COMMA')}">0</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Total Views</p>
+                </div>
+                <div class="stat-card bg-white rounded-xl border border-slate-100 p-4 shadow-sm">
+                    <p class="text-2xl font-bold text-slate-800" th:text="${#numbers.formatDecimal(avgRating, 1, 1)}">4.5</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Avg. Rating</p>
+                </div>
+            </div>
+
+            <!-- Search & Filter -->
+            <div class="bg-white rounded-xl border border-slate-100 shadow-sm mb-8 animate-slide-up">
+                <div class="p-4 sm:p-5">
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <div class="relative flex-1">
+                            <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            <input type="text" id="novelSearch" placeholder="Search translations..." oninput="filterCards()" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 transition-all">
+                        </div>
+                        <select id="statusFilter" onchange="filterCards()" class="px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 transition-all">
+                            <option value="all">All Status</option>
+                            <option value="Ongoing">Ongoing</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Pending Approval">Pending Approval</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grid -->
+            <div id="novelGrid" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5 animate-slide-up">
+                <div th:each="novel : ${novels}"
+                     th:attr="data-title=${novel.title}, data-status=${novel.status}"
+                     class="novel-grid-card bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden group flex flex-col">
+                    <!-- Cover -->
+                    <div class="relative overflow-hidden aspect-[3/4] bg-slate-100">
+                        <img th:src="@{'/images/' + ${novel.coverUrl}}" alt="" class="cover-img w-full h-full object-cover">
+                        <div class="card-overlay absolute inset-0 pointer-events-none"></div>
+
+                        <div class="absolute top-3 left-3">
+                            <span th:if="${novel.status == 'Ongoing'}"
+                                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/90 text-white shadow-lg backdrop-blur-sm">
+                                <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+                                Ongoing
+                            </span>
+                            <span th:if="${novel.status == 'Completed'}"
+                                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-500/90 text-white shadow-lg backdrop-blur-sm">
+                                <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+                                Completed
+                            </span>
+                            <span th:if="${novel.status == 'Pending Approval'}"
+                                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/90 text-white shadow-lg backdrop-blur-sm">
+                                <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+                                Pending
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Info -->
+                    <div class="flex-1 p-4 flex flex-col">
+                        <h3 class="text-sm font-bold text-slate-800 leading-snug line-clamp-2" th:text="${novel.title}">Novel Title</h3>
+                        <div class="flex items-center gap-3 mt-2 text-xs text-slate-400">
+                            <span class="flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                <span th:text="${novel.chapters}">0</span>
+                            </span>
+                            <span class="flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                <span th:text="${#numbers.formatInteger(novel.views, 0, 'COMMA')}">0</span>
+                            </span>
+                        </div>
+
+                        <div class="flex-1"></div>
+
+                        <div class="flex items-center justify-between mt-3 pt-3 border-t border-slate-100">
+                            <a th:href="@{/translator/chapter-editor(novelId=${novel.id})}" class="action-btn action-btn-delay-1 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-emerald-600 bg-emerald-50 hover:bg-emerald-100 hover:text-emerald-700 transition-all shadow-sm">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                                Translate
+                            </a>
+                            <a href="#" class="action-btn action-btn-delay-2 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-600 bg-slate-50 hover:bg-slate-100 hover:text-slate-700 transition-all shadow-sm">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+                                Chapters
+                            </a>
+                            <a href="#" class="action-btn action-btn-delay-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-accent-600 bg-accent-50 hover:bg-accent-100 hover:text-accent-700 transition-all shadow-sm">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                Edit
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Empty state -->
+            <div id="emptyState" class="hidden text-center py-20">
+                <div class="w-20 h-20 mx-auto mb-5 rounded-2xl bg-slate-100 flex items-center justify-center">
+                    <svg class="w-10 h-10 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg>
+                </div>
+                <p class="text-sm font-medium text-slate-600">No translations found</p>
+                <p class="text-xs text-slate-400 mt-1">Try adjusting your search or filter criteria</p>
+            </div>
+
+            <p class="text-center text-xs text-slate-400 mt-10 pb-4">NovelVerse &copy; 2026 &mdash; Translator Panel</p>
+        </main>
+    </div>
+</div>
+
+<script>
+    function filterCards() {
+        const search = document.getElementById('novelSearch').value.toLowerCase();
+        const status = document.getElementById('statusFilter').value;
+        const grid = document.getElementById('novelGrid');
+        const cards = grid.querySelectorAll('.novel-grid-card');
+        const empty = document.getElementById('emptyState');
+        let count = 0;
+
+        cards.forEach(function(card) {
+            const title = card.getAttribute('data-title').toLowerCase();
+            const st = card.getAttribute('data-status');
+            const match = (!search || title.includes(search)) && (status === 'all' || st === status);
+            card.style.display = match ? '' : 'none';
+            if (match) count++;
+        });
+
+        empty.classList.toggle('hidden', count > 0);
+    }
+</script>
+
+</body>
+</html>

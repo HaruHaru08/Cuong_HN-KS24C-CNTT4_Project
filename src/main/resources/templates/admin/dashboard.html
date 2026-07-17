@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Admin | NovelVerse</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {50: '#eef2ff',100: '#e0e7ff',200: '#c7d2fe',300: '#a5b4fc',400: '#818cf8',500: '#6366f1',600: '#4f46e5',700: '#4338ca',800: '#3730a3',900: '#312e81',950: '#1e1b4b'},
+                        accent: {50: '#f5f3ff',100: '#ede9fe',200: '#ddd6fe',300: '#c4b5fd',400: '#a78bfa',500: '#8b5cf6',600: '#7c3aed',700: '#6d28d9',800: '#5b21b6',900: '#4c1d95',950: '#2e1065'},
+                    },
+                    fontFamily: {sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']},
+                }
+            }
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f1f5f9; }
+
+        .sidebar-link { transition: all 0.2s ease; cursor: pointer; }
+        .sidebar-link:hover { background: rgba(255,255,255,0.06); }
+        .sidebar-link.active { background: rgba(99,102,241,0.15); color: #818cf8; }
+        .sidebar-link.active svg { color: #818cf8; }
+
+        .stat-card { transition: all 0.3s ease; }
+        .stat-card:hover { transform: translateY(-3px); box-shadow: 0 16px 32px -12px rgba(0,0,0,0.12); }
+
+        .chart-bar { transition: all 0.3s ease; border-radius: 3px 3px 0 0; }
+        .chart-bar:hover { opacity: 0.85; transform: scaleY(1.03); transform-origin: bottom; }
+
+        .log-row { transition: all 0.15s ease; }
+        .log-row:hover { background: #f8fafc; }
+
+        .priority-high { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+        .priority-medium { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+        .priority-low { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+
+        .pie-segment { transition: all 0.2s ease; }
+        .pie-segment:hover { opacity: 0.85; transform: scale(1.02); }
+
+        .genre-bar-track { transition: all 0.2s ease; }
+        .genre-bar-track:hover { opacity: 0.9; }
+
+        .mobile-sidebar { transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+        .main-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
+        .main-scroll::-webkit-scrollbar-thumb { background: #c7d2fe; }
+
+        @media (max-width: 1024px) { .sidebar-desktop { display: none; } }
+        @media (min-width: 1025px) { .sidebar-mobile-toggle { display: none; } }
+    </style>
+</head>
+<body class="antialiased flex h-screen overflow-hidden">
+
+    <div th:replace="~{fragments/admin-sidebar :: adminSidebar('dashboard')}"></div>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        <div th:replace="~{fragments/admin-navbar :: adminNavbar('Dashboard', 'Welcome back, Admin')}"></div>
+
+        <!-- Scrollable main -->
+        <main class="main-scroll flex-1 overflow-y-auto">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+                <!-- ===== STAT CARDS ===== -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-6 sm:mb-8">
+                    <!-- Active Users -->
+                    <div class="stat-card bg-white rounded-2xl border border-slate-100 shadow-sm p-5 sm:p-6">
+                        <div class="flex items-start justify-between mb-4">
+                            <div>
+                                <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Active Users</p>
+                                <p class="text-2xl sm:text-3xl font-bold text-slate-800 mt-1">
+                                    <span th:text="${#numbers.formatInteger(activeUsers, 0, 'COMMA')}">48,392</span>
+                                </p>
+                            </div>
+                            <div class="w-11 h-11 rounded-xl bg-brand-50 flex items-center justify-center flex-shrink-0">
+                                <svg class="w-5 h-5 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-xs">
+                            <span class="inline-flex items-center gap-0.5 text-emerald-600 font-semibold">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
+                                <span th:text="${activeUsersTrend}">+8.2%</span>
+                            </span>
+                            <span class="text-slate-400">vs last month</span>
+                        </div>
+                    </div>
+                    <!-- Novels Published -->
+                    <div class="stat-card bg-white rounded-2xl border border-slate-100 shadow-sm p-5 sm:p-6">
+                        <div class="flex items-start justify-between mb-4">
+                            <div>
+                                <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Novels Published</p>
+                                <p class="text-2xl sm:text-3xl font-bold text-slate-800 mt-1">
+                                    <span th:text="${#numbers.formatInteger(novelsPublished, 0, 'COMMA')}">3,247</span>
+                                </p>
+                            </div>
+                            <div class="w-11 h-11 rounded-xl bg-violet-50 flex items-center justify-center flex-shrink-0">
+                                <svg class="w-5 h-5 text-violet-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-xs">
+                            <span class="inline-flex items-center gap-0.5 text-emerald-600 font-semibold">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
+                                <span th:text="${novelsTrend}">+12.5%</span>
+                            </span>
+                            <span class="text-slate-400">vs last month</span>
+                        </div>
+                    </div>
+                    <!-- Daily Views -->
+                    <div class="stat-card bg-white rounded-2xl border border-slate-100 shadow-sm p-5 sm:p-6">
+                        <div class="flex items-start justify-between mb-4">
+                            <div>
+                                <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Daily Views</p>
+                                <p class="text-2xl sm:text-3xl font-bold text-slate-800 mt-1">
+                                    <span th:text="${#numbers.formatInteger(dailyViews, 0, 'COMMA')}">1,284,750</span>
+                                </p>
+                            </div>
+                            <div class="w-11 h-11 rounded-xl bg-cyan-50 flex items-center justify-center flex-shrink-0">
+                                <svg class="w-5 h-5 text-cyan-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-xs">
+                            <span class="inline-flex items-center gap-0.5 text-emerald-600 font-semibold">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
+                                <span th:text="${viewsTrend}">+23.8%</span>
+                            </span>
+                            <span class="text-slate-400">vs last month</span>
+                        </div>
+                    </div>
+                    <!-- Pending Approvals (highlighted amber) -->
+                    <div class="stat-card bg-white rounded-2xl border border-amber-200 shadow-sm p-5 sm:p-6 ring-1 ring-amber-200/50">
+                        <div class="flex items-start justify-between mb-4">
+                            <div>
+                                <p class="text-[11px] font-semibold text-amber-600 uppercase tracking-wider">Pending Approvals</p>
+                                <p class="text-2xl sm:text-3xl font-bold text-amber-700 mt-1" th:text="${pendingCount}">6</p>
+                            </div>
+                            <div class="w-11 h-11 rounded-xl bg-amber-50 flex items-center justify-center flex-shrink-0">
+                                <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-xs">
+                            <span class="inline-flex items-center gap-1 text-amber-600 font-semibold bg-amber-50 px-2 py-0.5 rounded-full">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                                Action required
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== TOOLBAR ===== -->
+                <div class="flex items-center justify-end mb-6 sm:mb-8">
+                    <button onclick="resetViews()" id="resetViewsBtn"
+                            class="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-brand-600 hover:border-brand-300 transition-all shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        Reset View Counts
+                    </button>
+                </div>
+
+                <!-- ===== CHARTS GRID ===== -->
+                <div class="grid grid-cols-1 lg:grid-cols-5 gap-4 sm:gap-5 mb-6 sm:mb-8">
+                    <!-- Monthly Traffic Area Chart -->
+                    <div class="lg:col-span-3 bg-white rounded-2xl border border-slate-100 shadow-sm p-5 sm:p-6">
+                        <div class="flex items-center justify-between mb-5">
+                            <div>
+                                <h2 class="text-sm font-bold text-slate-800">Monthly Page Views</h2>
+                                <p class="text-xs text-slate-400 mt-0.5">Traffic trends over the past 12 months</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="flex items-center gap-1.5 text-[11px] text-slate-400">
+                                    <span class="w-2 h-2 rounded-sm bg-brand-500"></span>
+                                    Views
+                                </span>
+                                <span class="flex items-center gap-1.5 text-[11px] text-slate-400">
+                                    <span class="w-2 h-2 rounded-sm bg-brand-200"></span>
+                                    Avg
+                                </span>
+                            </div>
+                        </div>
+                        <div class="relative h-44 sm:h-52 flex items-end gap-1.5 sm:gap-2 px-1" id="monthlyChart"></div>
+                    </div>
+
+                    <!-- Genre Distribution Pie Chart -->
+                    <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm p-5 sm:p-6">
+                        <div class="flex items-center justify-between mb-5">
+                            <div>
+                                <h2 class="text-sm font-bold text-slate-800">Genre Distribution</h2>
+                                <p class="text-xs text-slate-400 mt-0.5">Novels by category</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-6 sm:gap-8">
+                            <!-- Dynamic donut via JS -->
+                            <div class="relative w-28 h-28 sm:w-32 sm:h-32 flex-shrink-0">
+                                <svg id="pieChart" viewBox="0 0 36 36" class="w-full h-full -rotate-90">
+                                    <circle cx="18" cy="18" r="15.9" fill="none" stroke="#e2e8f0" stroke-width="3"/>
+                                </svg>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <span class="text-lg font-bold text-slate-800" th:text="${novelsPublished}">0</span>
+                                </div>
+                            </div>
+                            <!-- Legend -->
+                            <div id="pieLegend" class="flex-1 space-y-2"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== RECENT SYSTEM LOGS ===== -->
+                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                    <div class="px-5 sm:px-6 py-4 sm:py-5 border-b border-slate-100 flex items-center justify-between flex-wrap gap-3">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-800">Recent System Logs</h2>
+                            <p class="text-xs text-slate-400 mt-0.5">Latest critical activities and urgent tasks</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="flex items-center gap-1.5 text-[11px] text-slate-400 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+                                <span th:text="${#lists.size(recentLogs)}"></span> events
+                            </span>
+                        </div>
+                    </div>
+                    <div class="divide-y divide-slate-50">
+                        <div th:each="log : ${recentLogs}" class="log-row px-5 sm:px-6 py-3.5 sm:py-4">
+                            <div class="flex items-start gap-3 sm:gap-4">
+                                <!-- Icon -->
+                                <div th:classappend="${log.type == 'flag'} ? 'bg-red-50 text-red-500' : (${log.type == 'verification'} ? 'bg-amber-50 text-amber-500' : 'bg-emerald-50 text-emerald-500')"
+                                     class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5">
+                                    <svg th:if="${log.icon == 'alert'}" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                                    <svg th:if="${log.icon == 'clipboard'}" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                                    <svg th:if="${log.icon == 'check'}" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                </div>
+                                <!-- Content -->
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm text-slate-700 leading-relaxed" th:text="${log.message}">log message</p>
+                                    <p class="text-xs text-slate-400 mt-1" th:text="${log.time}">time</p>
+                                </div>
+                                <!-- Priority badge -->
+                                <span th:classappend="${log.priority == 'High'} ? 'priority-high' : (${log.priority == 'Medium'} ? 'priority-medium' : 'priority-low')"
+                                      class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold flex-shrink-0 mt-0.5"
+                                      th:text="${log.priority}">
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="px-5 sm:px-6 py-3 border-t border-slate-100 flex items-center justify-center">
+                        <a href="/admin/reports" class="text-xs font-medium text-brand-600 hover:text-brand-700 transition-colors">View all logs →</a>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script th:inline="javascript">
+        var genreData = /*[[${genreDistribution}]]*/ [];
+        var monthlyData = /*[[${monthlyViews}]]*/ [];
+        var monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+        var colorMap = {
+            'brand': '#6366f1', 'pink': '#ec4899', 'amber': '#f59e0b',
+            'cyan': '#06b6d4', 'violet': '#8b5cf6', 'emerald': '#10b981',
+            'red': '#ef4444', 'slate': '#94a3b8'
+        };
+
+        // Pie chart
+        var svg = document.getElementById('pieChart');
+        var pieOffset = 0;
+        genreData.forEach(function(g) {
+            var color = colorMap[g.color] || '#94a3b8';
+            var circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            circle.setAttribute('cx', '18');
+            circle.setAttribute('cy', '18');
+            circle.setAttribute('r', '15.9');
+            circle.setAttribute('fill', 'none');
+            circle.setAttribute('stroke', color);
+            circle.setAttribute('stroke-width', '3');
+            circle.setAttribute('stroke-dasharray', g.pct + ' 100');
+            circle.setAttribute('stroke-dashoffset', '-' + pieOffset);
+            circle.classList.add('pie-segment');
+            svg.appendChild(circle);
+            pieOffset += g.pct;
+        });
+
+        // Pie legend
+        var legend = document.getElementById('pieLegend');
+        genreData.forEach(function(g) {
+            var color = colorMap[g.color] || '#94a3b8';
+            var div = document.createElement('div');
+            div.className = 'flex items-center gap-2';
+            div.innerHTML =
+                '<span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background-color:' + color + '"></span>' +
+                '<span class="text-xs text-slate-600 flex-1">' + g.genre + '</span>' +
+                '<span class="text-xs font-semibold text-slate-800">' + g.pct + '%</span>';
+            legend.appendChild(div);
+        });
+
+        // Monthly views chart
+        var chartContainer = document.getElementById('monthlyChart');
+        var maxView = Math.max.apply(null, monthlyData.concat([1]));
+        var now = new Date();
+        var currentMonth = now.getMonth();
+        monthlyData.forEach(function(view, i) {
+            var monthIndex = (currentMonth - 11 + i + 12) % 12;
+            var heightPct = maxView > 0 ? (view / maxView) * 100 : 0;
+            var div = document.createElement('div');
+            div.className = 'flex-1 flex flex-col items-center gap-1 group';
+            div.innerHTML =
+                '<div class="chart-bar w-full min-h-[4px] bg-gradient-to-t from-brand-500 to-brand-400 rounded-t-md shadow-sm shadow-brand-500/20" style="height:' + Math.max(4, heightPct) + '%" data-value="' + view + '"></div>' +
+                '<span class="text-[9px] text-slate-400 font-medium opacity-0 group-hover:opacity-100 transition-opacity">' + view.toLocaleString() + '</span>' +
+                '<div class="w-full text-center"><span class="text-[10px] text-slate-400 font-medium">' + monthNames[monthIndex] + '</span></div>';
+            chartContainer.appendChild(div);
+        });
+
+        function getCsrfHeaders() {
+            var token = document.querySelector('meta[name="_csrf"]') ? document.querySelector('meta[name="_csrf"]').content : null;
+            var header = document.querySelector('meta[name="_csrf_header"]') ? document.querySelector('meta[name="_csrf_header"]').content : null;
+            var headers = { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' };
+            if (token && header) headers[header] = token;
+            return headers;
+        }
+
+        function resetViews() {
+            var btn = document.getElementById('resetViewsBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<svg class="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" class="opacity-25"/><path d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" fill="currentColor" class="opacity-75"/></svg> Đang xử lý...';
+            fetch('/admin/api/reset-views', {
+                method: 'POST',
+                headers: getCsrfHeaders()
+            }).then(function(r) { return r.json(); })
+              .then(function(data) {
+                  if (data.success) {
+                      btn.innerHTML = '<svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> Đã cập nhật ' + data.updated + ' truyện';
+                      btn.classList.add('border-emerald-300', 'text-emerald-600');
+                      setTimeout(function() {
+                          btn.disabled = false;
+                          btn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> Reset View Counts';
+                          btn.classList.remove('border-emerald-300', 'text-emerald-600');
+                      }, 3000);
+                  }
+              }).catch(function() {
+                  btn.disabled = false;
+                  btn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> Reset View Counts';
+              });
+        }
+    </script>
+</body>
+</html>

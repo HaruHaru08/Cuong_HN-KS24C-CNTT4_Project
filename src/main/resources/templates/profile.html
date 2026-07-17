@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - NovelVerse</title>
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {50: '#eef2ff',100: '#e0e7ff',200: '#c7d2fe',300: '#a5b4fc',400: '#818cf8',500: '#6366f1',600: '#4f46e5',700: '#4338ca',800: '#3730a3',900: '#312e81',950: '#1e1b4b'},
+                        accent: {50: '#f5f3ff',100: '#ede9fe',200: '#ddd6fe',300: '#c4b5fd',400: '#a78bfa',500: '#8b5cf6',600: '#7c3aed',700: '#6d28d9',800: '#5b21b6',900: '#4c1d95',950: '#2e1065'},
+                    },
+                    fontFamily: {sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']},
+                }
+            }
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f1f5f9; }
+
+        .nav-link { transition: all 0.2s ease; cursor: pointer; }
+        .nav-link:hover { background: rgba(99, 102, 241, 0.08); }
+        .nav-link.active { background: rgba(99, 102, 241, 0.12); color: #4f46e5; }
+        .nav-link.active svg { color: #4f46e5; }
+
+        .avatar-overlay { transition: opacity 0.25s ease; }
+        .avatar-group:hover .avatar-overlay { opacity: 1; }
+
+        .gender-chip { transition: all 0.2s ease; cursor: pointer; }
+        .gender-chip:hover { transform: translateY(-1px); }
+        .gender-chip.active { background: #eef2ff; border-color: #6366f1; color: #4f46e5; }
+
+        .bookmark-card { transition: all 0.3s ease; }
+        .bookmark-card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.08); }
+
+        .tab-content { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="antialiased">
+
+<div class="min-h-screen flex">
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="w-[260px] bg-white border-r border-slate-200 shadow-sm flex-shrink-0 flex flex-col min-h-screen">
+        <!-- Brand -->
+        <div class="flex items-center gap-3 px-6 h-16 border-b border-slate-100 flex-shrink-0">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-600 to-accent-600 flex items-center justify-center shadow-md">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            </div>
+            <span class="text-base font-bold text-slate-800">NovelVerse</span>
+        </div>
+
+        <!-- Avatar -->
+        <div class="px-6 pt-6 pb-4 flex flex-col items-center border-b border-slate-100">
+            <div class="avatar-group relative w-20 h-20 mb-3">
+                <div class="w-20 h-20 rounded-full bg-gradient-to-br from-brand-400 to-accent-500 flex items-center justify-center text-white text-2xl font-bold shadow-md overflow-hidden">
+                    <img th:if="${avatarUrl != null and !avatarUrl.isEmpty()}"
+                         th:src="@{'/images/' + ${avatarUrl}}" th:alt="${fullName}"
+                         class="w-full h-full object-cover"
+                         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                    <span th:if="${avatarUrl == null or avatarUrl.isEmpty()}" class="flex items-center justify-center w-full h-full" th:text="${#strings.substring(username, 0, 2).toUpperCase()}">TL</span>
+                    <span style="display:none" class="flex items-center justify-center w-full h-full" th:text="${#strings.substring(username, 0, 2).toUpperCase()}">TL</span>
+                </div>
+                <label for="avatarFileInput" class="avatar-overlay absolute inset-0 rounded-full bg-slate-900/50 flex items-center justify-center opacity-0 cursor-pointer z-10">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </label>
+                <form th:action="@{/profile/avatar}" method="post" enctype="multipart/form-data" id="avatarForm" class="hidden">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <input type="file" id="avatarFileInput" name="avatarFile" accept="image/png, image/jpeg, image/webp" onchange="document.getElementById('avatarForm').submit()">
+                </form>
+            </div>
+            <p class="text-sm font-semibold text-slate-800" id="sidebarDisplayName" th:text="${fullName}">TruyenLord</p>
+            <p class="text-xs text-slate-400" id="sidebarDisplayEmail" th:text="${email}">truyen.lord@example.com</p>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="flex-1 py-4 px-3 space-y-0.5">
+            <div class="nav-link active flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700" onclick="switchTab('account')">
+                <svg class="w-5 h-5 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                Account Info
+            </div>
+            <div class="nav-link flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-500" onclick="switchTab('history')">
+                <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                Reading History
+            </div>
+            <div class="nav-link flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-500" onclick="switchTab('bookmarks')">
+                <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+                Saved Bookmarks
+                <span class="ml-auto inline-flex items-center justify-center w-5 h-5 rounded-full bg-brand-100 text-brand-700 text-[11px] font-bold" th:text="${#lists.size(bookmarks)}">6</span>
+            </div>
+            <div class="nav-link flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-500" onclick="switchTab('notifications')">
+                <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                Notifications
+            </div>
+        </nav>
+
+        <!-- Bottom -->
+        <div class="px-4 py-4 border-t border-slate-100 flex-shrink-0">
+            <a href="/home" class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-50 transition-all">
+                <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                Back to Home
+            </a>
+        </div>
+    </aside>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="flex-1 overflow-y-auto">
+        <div class="max-w-4xl mx-auto px-6 sm:px-8 py-8">
+
+            <!-- ===== TAB: ACCOUNT INFO ===== -->
+            <div id="tab-account" class="tab-content">
+                <div class="mb-8">
+                    <h1 class="text-xl font-bold text-slate-800">Account Info</h1>
+                    <p class="text-sm text-slate-400 mt-1">Manage your public profile information</p>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                    <div class="p-6 sm:p-8">
+                        <form th:action="@{/profile/update}" method="post">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                            <!-- 2-column grid -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Tên hiển thị</label>
+                                    <input type="text" name="fullName" id="inputFullName" th:value="${fullName}"
+                                           placeholder="Nhập tên hiển thị"
+                                           class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 transition-all focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-400 focus:bg-white">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Email</label>
+                                    <input type="email" name="email" id="inputEmail" th:value="${email}"
+                                           placeholder="Nhập địa chỉ email"
+                                           class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 transition-all focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-400 focus:bg-white">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Gender</label>
+                                    <input type="hidden" name="gender" id="genderInput" th:value="${gender}">
+                                    <div class="flex gap-2">
+                                        <span class="gender-chip flex-1 px-4 py-2.5 border border-slate-200 bg-slate-50 rounded-xl text-sm font-medium text-slate-500 text-center hover:border-slate-300"
+                                              th:classappend="${gender == 'male'} ? 'active border-brand-300 bg-brand-50 text-brand-700' : ''"
+                                              onclick="selectGender(this, 'male')">Male</span>
+                                        <span class="gender-chip flex-1 px-4 py-2.5 border border-slate-200 bg-slate-50 rounded-xl text-sm font-medium text-slate-500 text-center hover:border-slate-300"
+                                              th:classappend="${gender == 'female'} ? 'active border-brand-300 bg-brand-50 text-brand-700' : ''"
+                                              onclick="selectGender(this, 'female')">Female</span>
+                                        <span class="gender-chip flex-1 px-4 py-2.5 border border-slate-200 bg-slate-50 rounded-xl text-sm font-medium text-slate-500 text-center hover:border-slate-300"
+                                              th:classappend="${gender == 'other'} ? 'active border-brand-300 bg-brand-50 text-brand-700' : ''"
+                                              onclick="selectGender(this, 'other')">Other</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Date of Birth</label>
+                                    <input type="date" name="dateOfBirth" th:value="${#temporals.format(dob, 'yyyy-MM-dd')}"
+                                           class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 transition-all focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-400 focus:bg-white">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Biography</label>
+                                    <textarea name="bio" rows="4"
+                                              placeholder="Write a short bio about yourself..."
+                                              class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 transition-all resize-none focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-400 focus:bg-white" th:text="${bio}"></textarea>
+                                    <p class="text-xs text-slate-400 mt-1.5">Brief description for your profile. Max 500 characters.</p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-end gap-3 mt-6 pt-5 border-t border-slate-100">
+                                <button type="submit" class="px-6 py-2 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 text-white text-sm font-semibold rounded-xl shadow-md shadow-brand-600/20 transition-all hover:-translate-y-0.5">Save Changes</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== TAB: READING HISTORY ===== -->
+            <div id="tab-history" class="tab-content hidden">
+                <div class="mb-8">
+                    <h1 class="text-xl font-bold text-slate-800">Reading History</h1>
+                    <p class="text-sm text-slate-400 mt-1">Continue where you left off</p>
+                </div>
+
+                <div class="space-y-3">
+                    <div th:each="item : ${history}"
+                         class="bookmark-card bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden" th:attr="data-novel-id=${item.novelId}">
+                        <div class="flex items-center gap-4 p-4">
+                            <div class="w-14 h-20 rounded-xl overflow-hidden bg-slate-100 flex-shrink-0 shadow-sm">
+                                <img th:src="@{'/images/' + ${item.coverUrl}}" alt="" class="w-full h-full object-cover">
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <h4 class="text-sm font-semibold text-slate-800 truncate" th:text="${item.title}">Title</h4>
+                                <div class="flex items-center gap-3 mt-1 text-xs text-slate-400">
+                                    <span th:text="${item.chapter}">Ch. 847</span>
+                                    <span class="text-slate-200">|</span>
+                                    <span th:text="${item.date}">Today</span>
+                                </div>
+                                <!-- Progress bar -->
+                                <div class="mt-2 flex items-center gap-2">
+                                    <div class="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                                        <div class="h-full rounded-full bg-brand-500" th:style="'width: ' + ${item.progress}"></div>
+                                    </div>
+                                    <span class="text-[11px] text-slate-400 w-9 text-right" th:text="${item.progress}">57%</span>
+                                </div>
+                            </div>
+                            <a th:href="${item.chapterId} ? @{/reader(chapterId=${item.chapterId})} : @{/reader(novelId=${item.novelId})}" class="flex-shrink-0 px-3 py-1.5 text-xs font-medium text-brand-600 bg-brand-50 hover:bg-brand-100 rounded-lg transition-colors">Continue</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== TAB: SAVED BOOKMARKS ===== -->
+            <div id="tab-bookmarks" class="tab-content hidden">
+                <div class="mb-8">
+                    <h1 class="text-xl font-bold text-slate-800">Saved Bookmarks</h1>
+                    <p class="text-sm text-slate-400 mt-1">Your personal reading collection</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div th:each="bm : ${bookmarks}"
+                         class="bookmark-card bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden" th:attr="data-novel-id=${bm.id}">
+                        <div class="flex gap-4 p-4">
+                            <div class="w-16 h-22 rounded-xl overflow-hidden bg-slate-100 flex-shrink-0 shadow-sm" style="aspect-ratio: 80/110">
+                                <img th:src="@{'/images/' + ${bm.coverUrl}}" alt="" class="w-full h-full object-cover">
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <h4 class="text-sm font-semibold text-slate-800 line-clamp-2" th:text="${bm.title}">Title</h4>
+                                <p class="text-xs text-slate-400 mt-1" th:text="${bm.author}">Author</p>
+                                <div class="flex items-center gap-2 mt-2 text-[11px] text-slate-400">
+                                    <span th:text="${bm.lastRead}">Ch. 847</span>
+                                    <span class="text-slate-200">|</span>
+                                    <span th:text="${bm.saved}">2 days ago</span>
+                                </div>
+                                <button onclick="removeBookmark(this)"
+                                        class="mt-2.5 flex items-center gap-1 text-xs font-medium text-red-500 hover:text-red-600 transition-colors">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+                                    Remove bookmark
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== TAB: NOTIFICATIONS ===== -->
+            <div id="tab-notifications" class="tab-content hidden">
+                <div class="mb-8">
+                    <h1 class="text-xl font-bold text-slate-800">Notification Preferences</h1>
+                    <p class="text-sm text-slate-400 mt-1">Choose what updates you receive</p>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                    <div class="divide-y divide-slate-100">
+                        <label class="flex items-center justify-between px-6 py-4 cursor-pointer hover:bg-slate-50 transition-colors">
+                            <div>
+                                <p class="text-sm font-medium text-slate-700">New Chapter Updates</p>
+                                <p class="text-xs text-slate-400 mt-0.5">When authors you follow publish new chapters</p>
+                            </div>
+                            <div class="relative">
+                                <input type="checkbox" checked class="sr-only peer">
+                                <div class="w-9 h-5 rounded-full bg-slate-200 peer-checked:bg-brand-600 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:shadow-sm after:transition-all peer-checked:after:translate-x-4"></div>
+                            </div>
+                        </label>
+                        <label class="flex items-center justify-between px-6 py-4 cursor-pointer hover:bg-slate-50 transition-colors">
+                            <div>
+                                <p class="text-sm font-medium text-slate-700">Comments & Replies</p>
+                                <p class="text-xs text-slate-400 mt-0.5">When someone replies to your comment</p>
+                            </div>
+                            <div class="relative">
+                                <input type="checkbox" checked class="sr-only peer">
+                                <div class="w-9 h-5 rounded-full bg-slate-200 peer-checked:bg-brand-600 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:shadow-sm after:transition-all peer-checked:after:translate-x-4"></div>
+                            </div>
+                        </label>
+                        <label class="flex items-center justify-between px-6 py-4 cursor-pointer hover:bg-slate-50 transition-colors">
+                            <div>
+                                <p class="text-sm font-medium text-slate-700">Reading Reminders</p>
+                                <p class="text-xs text-slate-400 mt-0.5">Daily reminders for novels in your library</p>
+                            </div>
+                            <div class="relative">
+                                <input type="checkbox" class="sr-only peer">
+                                <div class="w-9 h-5 rounded-full bg-slate-200 peer-checked:bg-brand-600 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:shadow-sm after:transition-all peer-checked:after:translate-x-4"></div>
+                            </div>
+                        </label>
+                        <label class="flex items-center justify-between px-6 py-4 cursor-pointer hover:bg-slate-50 transition-colors">
+                            <div>
+                                <p class="text-sm font-medium text-slate-700">Marketing & Promotions</p>
+                                <p class="text-xs text-slate-400 mt-0.5">New features, promotions, and platform updates</p>
+                            </div>
+                            <div class="relative">
+                                <input type="checkbox" class="sr-only peer">
+                                <div class="w-9 h-5 rounded-full bg-slate-200 peer-checked:bg-brand-600 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:shadow-sm after:transition-all peer-checked:after:translate-x-4"></div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<script>
+    function switchTab(tab) {
+        // Hide all
+        document.querySelectorAll('.tab-content').forEach(function(el) { el.classList.add('hidden'); });
+        document.querySelectorAll('.nav-link').forEach(function(el) { el.classList.remove('active'); el.querySelector('svg').className = 'w-5 h-5 text-slate-400'; });
+
+        // Show selected
+        document.getElementById('tab-' + tab).classList.remove('hidden');
+        const activeLink = document.querySelector('.nav-link[onclick*="' + tab + '"]');
+        if (activeLink) {
+            activeLink.classList.add('active');
+            const svg = activeLink.querySelector('svg');
+            if (svg) svg.className = 'w-5 h-5 text-brand-600';
+        }
+    }
+
+    function selectGender(el, value) {
+        document.getElementById('genderInput').value = value;
+        document.querySelectorAll('.gender-chip').forEach(function(c) {
+            c.classList.remove('active');
+            c.className = c.className.replace(/active/g, '').trim() + ' border-slate-200 bg-slate-50 text-slate-500';
+        });
+        el.className = 'gender-chip active flex-1 px-4 py-2.5 border border-brand-300 bg-brand-50 rounded-xl text-sm font-medium text-brand-700 text-center';
+    }
+
+    document.getElementById('inputFullName').addEventListener('input', function() {
+        document.getElementById('sidebarDisplayName').textContent = this.value || this.placeholder;
+    });
+    document.getElementById('inputEmail').addEventListener('input', function() {
+        document.getElementById('sidebarDisplayEmail').textContent = this.value || this.placeholder;
+    });
+
+    function removeBookmark(btn) {
+        var card = btn.closest('.bookmark-card');
+        var novelId = card.getAttribute('data-novel-id');
+        if (novelId) {
+            var token = document.querySelector('meta[name="_csrf"]') ? document.querySelector('meta[name="_csrf"]').content : null;
+            var header = document.querySelector('meta[name="_csrf_header"]') ? document.querySelector('meta[name="_csrf_header"]').content : null;
+            var headers = { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' };
+            if (token && header) headers[header] = token;
+            fetch('/library/bookmark/remove', {
+                method: 'POST',
+                headers: headers,
+                body: 'novelId=' + novelId
+            });
+        }
+        card.style.transition = 'all 0.3s ease';
+        card.style.opacity = '0';
+        card.style.transform = 'translateX(20px)';
+        setTimeout(function() { card.remove(); }, 300);
+    }
+</script>
+
+</body>
+</html>
